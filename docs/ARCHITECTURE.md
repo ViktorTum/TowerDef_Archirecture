@@ -13,9 +13,9 @@ one folder under `modules/`, one C++ namespace, one CMake target, one test execu
 | D | `persistence` | `td::persistence` | 29 | B | **done** |
 | E | `mechanics` | `td::mechanics` | 44 | A | **done** |
 | F | `spatial` | `td::spatial` | 23 | B | **done** |
-| G | `state` | `td::state` | 30 | F, E | planned |
-| H | `commands` | `td::commands` | 22 | G | planned |
-| I | `engine` | `td::engine` | 35 | H | planned |
+| G | `state` | `td::state` | 30 | F | **done** |
+| H | `commands` | `td::commands` | 22 | G | **done** |
+| I | `engine` | `td::engine` | 35 | H, E, C | **done** |
 | J | `campaign` | `td::campaign` | 22 | I, D | planned |
 | K | `replay` | `td::replay` | 16 | J | planned |
 | L | `editor` | `td::editor` | 21 | K | planned |

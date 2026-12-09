@@ -1,0 +1,9 @@
+td_add_module(commands
+    SOURCES
+        src/BuildCommand.cpp
+        src/CommandProcessor.cpp
+    DEPENDS
+        td::state
+    TESTS
+        tests/test_commands.cpp
+)
