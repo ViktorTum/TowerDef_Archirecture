@@ -1,0 +1,41 @@
+#include "td/engine/SimulationEngine.h"
+
+#include "td/engine/Phases.h"
+
+namespace td::engine {
+
+SimulationEngine::SimulationEngine(std::shared_ptr<const EngineConfig> config)
+    : config_(config),
+      state_(config->level().id, config->level().startCoins, config->level().lives,
+             config->level().waves.size()) {
+    phases_.push_back(std::make_unique<WaveSpawnPhase>(config_));
+    phases_.push_back(std::make_unique<MovementPhase>(config_));
+    phases_.push_back(std::make_unique<TowerPhase>(config_));
+    phases_.push_back(std::make_unique<DeathPhase>(config_));
+    phases_.push_back(std::make_unique<EndConditionPhase>(config_));
+}
+
+td::core::Result<std::shared_ptr<SimulationEngine>> SimulationEngine::create(
+    const td::defs::GameProject& project, const td::defs::LevelId& levelId,
+    const td::mechanics::MechanicRegistry& mechanics, td::core::Scalar dtSeconds) {
+    const auto config = EngineConfig::create(project, levelId, mechanics, dtSeconds);
+    if (!config.isOk()) return td::core::Result<std::shared_ptr<SimulationEngine>>::failure(config.error());
+    return td::core::Result<std::shared_ptr<SimulationEngine>>::success(
+        std::shared_ptr<SimulationEngine>(new SimulationEngine(config.value())));
+}
+
+void SimulationEngine::submit(std::shared_ptr<const td::commands::Command> command) {
+    commands_.submit(std::move(command));
+}
+
+void SimulationEngine::step() {
+    if (isFinished()) return;
+    lastRejections_ = commands_.processTick(state_, config_->project());
+    for (auto& phase : phases_) {
+        phase->execute(state_);
+        if (isFinished()) break;
+    }
+    state_.advanceTick();
+}
+
+}  // namespace td::engine

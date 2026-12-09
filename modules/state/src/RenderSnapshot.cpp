@@ -1,0 +1,16 @@
+#include "td/state/RenderSnapshot.h"
+
+namespace td::state {
+
+RenderSnapshot RenderSnapshot::from(const GameState& state) {
+    RenderSnapshot s;
+    s.tick_ = state.getTick().value();
+    s.coins_ = state.coins();
+    s.lives_ = state.lives();
+    s.outcome_ = state.outcome();
+    s.enemies_ = state.enemies();
+    s.structures_ = state.structures();
+    return s;
+}
+
+}  // namespace td::state
