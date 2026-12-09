@@ -6,3 +6,6 @@ out/
 .idea/
 *.user
 CMakeUserPresets.json
+
+# local build output
+dist/

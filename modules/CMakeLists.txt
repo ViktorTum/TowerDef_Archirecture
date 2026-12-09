@@ -14,4 +14,4 @@ add_subdirectory(core)          # A  td::core
 # add_subdirectory(campaign)    # J  td::campaign
 # add_subdirectory(replay)      # K  td::replay
 # add_subdirectory(editor)      # L  td::editor
-# add_subdirectory(api)         # M  td::api / td::godot
+add_subdirectory(api)             # M  td::api (skeleton); td::godot lives in godot/
