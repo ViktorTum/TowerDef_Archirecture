@@ -1,0 +1,12 @@
+td_add_module(engine
+    SOURCES
+        src/EngineConfig.cpp
+        src/Phases.cpp
+        src/SimulationEngine.cpp
+    DEPENDS
+        td::commands
+        td::mechanics
+        td::validation
+    TESTS
+        tests/test_engine.cpp
+)
