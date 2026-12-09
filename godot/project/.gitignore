@@ -1,0 +1,5 @@
+.godot/
+bin/*.so
+bin/*.dll
+bin/*.dylib
+level.json
