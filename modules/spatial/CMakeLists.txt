@@ -1,0 +1,10 @@
+td_add_module(spatial
+    SOURCES
+        src/HexGrid.cpp
+        src/HexLayout.cpp
+        src/RoutePlanner.cpp
+    DEPENDS
+        td::defs
+    TESTS
+        tests/test_spatial.cpp
+)
