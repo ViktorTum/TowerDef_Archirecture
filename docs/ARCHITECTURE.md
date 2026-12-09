@@ -8,11 +8,11 @@ one folder under `modules/`, one C++ namespace, one CMake target, one test execu
 | Layer | Module (folder) | Namespace | Classes | Depends on | Status |
 |---|---|---|---|---|---|
 | A | `core` | `td::core` | 13 of 26 (see below) | std only | **done** |
-| B | `defs` | `td::defs` | 55 | A | planned |
-| C | `validation` | `td::validation` | 24 | B | planned |
-| D | `persistence` | `td::persistence` | 29 | C | planned |
-| E | `mechanics` | `td::mechanics` | 44 | C | planned |
-| F | `spatial` | `td::spatial` | 23 | B | planned |
+| B | `defs` | `td::defs` | 55 | A | **done** |
+| C | `validation` | `td::validation` | 24 | B | **done** |
+| D | `persistence` | `td::persistence` | 29 | B | **done** |
+| E | `mechanics` | `td::mechanics` | 44 | A | **done** |
+| F | `spatial` | `td::spatial` | 23 | B | **done** |
 | G | `state` | `td::state` | 30 | F, E | planned |
 | H | `commands` | `td::commands` | 22 | G | planned |
 | I | `engine` | `td::engine` | 35 | H | planned |

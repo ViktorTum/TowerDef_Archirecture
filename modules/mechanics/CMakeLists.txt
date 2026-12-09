@@ -1,0 +1,10 @@
+td_add_module(mechanics
+    SOURCES
+        src/SingleTargetDamage.cpp
+        src/HitscanFire.cpp
+        src/MechanicRegistry.cpp
+    DEPENDS
+        td::core
+    TESTS
+        tests/test_mechanics.cpp
+)

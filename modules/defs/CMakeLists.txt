@@ -1,0 +1,11 @@
+td_add_module(defs
+    SOURCES
+        src/StructureType.cpp
+        src/EnemyType.cpp
+        src/LevelDefinition.cpp
+        src/GameProject.cpp
+    DEPENDS
+        td::core
+    TESTS
+        tests/test_defs.cpp
+)

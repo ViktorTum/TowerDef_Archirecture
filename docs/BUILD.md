@@ -1,7 +1,7 @@
 # Build and test
 
 Needs: a C++17 compiler (GCC, Clang or MSVC), CMake 3.20+, and internet access
-on the first configure (CMake downloads Catch2 once).
+on the first configure (CMake downloads Catch2 and nlohmann/json once).
 
 ## Windows, MSYS2 UCRT64 (as used by the team)
 

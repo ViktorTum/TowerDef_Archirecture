@@ -1,0 +1,12 @@
+td_add_module(validation
+    SOURCES
+        src/ValidationContext.cpp
+        src/StructureTypeValidator.cpp
+        src/EnemyTypeValidator.cpp
+        src/LevelValidator.cpp
+        src/ProjectValidator.cpp
+    DEPENDS
+        td::defs
+    TESTS
+        tests/test_validation.cpp
+)
