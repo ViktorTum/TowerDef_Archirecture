@@ -1,0 +1,10 @@
+td_add_module(state
+    SOURCES
+        src/Enemy.cpp
+        src/GameState.cpp
+        src/RenderSnapshot.cpp
+    DEPENDS
+        td::spatial
+    TESTS
+        tests/test_state.cpp
+)
