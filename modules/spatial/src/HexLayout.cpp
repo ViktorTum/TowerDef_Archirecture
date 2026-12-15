@@ -5,6 +5,7 @@
 namespace td::spatial {
 
 td::core::Vec2 HexLayout::toPlane(td::core::HexCoord cell) {
+
     const td::core::Scalar q = cell.q();
     const td::core::Scalar r = cell.r();
     return td::core::Vec2(q + r / 2, r * std::sqrt(3.0) / 2);

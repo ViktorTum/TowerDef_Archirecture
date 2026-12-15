@@ -24,6 +24,7 @@ public:
     LevelDefinition(LevelId id, std::string name) : id(std::move(id)), name(std::move(name)) {}
 
     bool containsCell(td::core::HexCoord cell) const;
+
     std::vector<td::core::HexCoord> cells() const;
     bool isRoad(td::core::HexCoord cell) const;
 

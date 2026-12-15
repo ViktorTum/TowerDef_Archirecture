@@ -52,6 +52,7 @@ td::core::Result<void> LocalFileSystem::writeText(const std::string& path, const
     }
     fs::rename(temp, target, ec);
     if (ec) {
+
         fs::remove(target, ec);
         ec.clear();
         fs::rename(temp, target, ec);
