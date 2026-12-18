@@ -27,4 +27,4 @@ DiagnosticList EnemyTypeValidator::validate(const td::defs::EnemyType& e,
     return out;
 }
 
-}  // namespace td::validation
+}

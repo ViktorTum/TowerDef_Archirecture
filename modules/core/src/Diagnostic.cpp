@@ -48,4 +48,4 @@ std::vector<Diagnostic> DiagnosticList::warnings() const {
     return out;
 }
 
-}  // namespace td::core
+}

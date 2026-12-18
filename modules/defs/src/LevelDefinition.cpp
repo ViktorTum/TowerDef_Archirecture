@@ -25,4 +25,4 @@ bool LevelDefinition::isRoad(td::core::HexCoord cell) const {
     return std::find(road.begin(), road.end(), cell) != road.end();
 }
 
-}  // namespace td::defs
+}

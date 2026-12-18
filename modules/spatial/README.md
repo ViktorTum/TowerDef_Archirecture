@@ -1,18 +1,9 @@
-# F. Spatial (hex map and routing)
+# F. spatial
 
-| | |
-|---|---|
-| Namespace | `td::spatial` |
-| Classes (per diagram) | 23 |
-| Depends on | B `td::defs` |
-| Status | **done** |
+Гексагональное поле и маршруты.
 
+Namespace: `td::spatial`. Зависит от: B.
 
-Dependency rule: this module may use only the modules it depends on (and, through them, everything below).
-See `docs/ARCHITECTURE.md`.
+HexGrid, HexLayout (клетка в точку на плоскости), RoutePlanner (кратчайший путь по дороге).
 
-## What is implemented
-
-HexGrid, HexLayout (cell to plane), RoutePlanner (shortest route on the road).
-
-Tests: `tests/`, run with `ctest --test-dir build`.
+Тесты в `tests/`, запуск: `ctest --test-dir build`.

@@ -38,4 +38,4 @@ td::core::Result<std::vector<HexCoord>> RoutePlanner::plan(HexCoord from, HexCoo
     return R::success(std::move(route));
 }
 
-}  // namespace td::spatial
+}

@@ -4,9 +4,6 @@
 
 namespace td::core {
 
-// A whole number of simulation ticks: either a point in time (tick 412) or a
-// duration (a delay of 40 ticks). A separate type keeps ticks from being mixed
-// with seconds or with plain integers.
 class Tick {
 public:
     explicit Tick(std::int64_t index = 0) : index_(index) {
@@ -30,4 +27,4 @@ private:
     std::int64_t index_;
 };
 
-}  // namespace td::core
+}

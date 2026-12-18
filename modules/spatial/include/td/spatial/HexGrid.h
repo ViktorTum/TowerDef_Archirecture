@@ -7,7 +7,6 @@
 
 namespace td::spatial {
 
-// A set of hex cells: the whole map, or only the road.
 class HexGrid {
 public:
     HexGrid() = default;
@@ -21,11 +20,10 @@ public:
     std::size_t cellCount() const { return cells_.size(); }
     const std::set<td::core::HexCoord>& cells() const { return cells_; }
 
-    // Neighbours that belong to the grid, in the canonical direction order.
     std::vector<td::core::HexCoord> neighborsInGrid(td::core::HexCoord cell) const;
 
 private:
     std::set<td::core::HexCoord> cells_;
 };
 
-}  // namespace td::spatial
+}

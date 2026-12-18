@@ -1,118 +1,68 @@
-# Architecture: layers and packages
+# Архитектура
 
-The engine core is built as 13 layers (A..M). Each layer is one module (package):
-one folder under `modules/`, one C++ namespace, one CMake target, one test executable.
+Ядро разбито на 13 слоёв, A..M. Слой это один модуль: своя папка в `modules/`,
+свой namespace, своя цель в CMake и свои тесты.
 
-## Layers
+| Слой | Папка | Namespace | Зависит от | Что делает |
+|---|---|---|---|---|
+| A | core | td::core | только std | базовые типы: Result, ConfigId, HexCoord, Tick |
+| B | defs | td::defs | A | описания башен, врагов, уровней, проект |
+| C | validation | td::validation | B | проверка описаний |
+| D | persistence | td::persistence | B | чтение и запись проекта в JSON |
+| E | mechanics | td::mechanics | A | механики выстрела и урона, реестр механик |
+| F | spatial | td::spatial | B | гексагональное поле, маршрут по дороге |
+| G | state | td::state | F | состояние игры, снимок для отрисовки |
+| H | commands | td::commands | G | команды игрока (пока только постройка) |
+| I | engine | td::engine | H, E, C | симуляция, один шаг за вызов |
+| J | campaign | td::campaign | I | кампания, игровая сессия |
+| K | replay | td::replay | J | запись и проигрывание партии |
+| L | editor | td::editor | J, D, C | инструменты разработчика |
+| M | api | td::api | J, C | вход для клиента, мост к Godot |
 
-| Layer | Module (folder) | Namespace | Classes | Depends on | Status |
-|---|---|---|---|---|---|
-| A | `core` | `td::core` | 13 of 26 (see below) | std only | **done** |
-| B | `defs` | `td::defs` | 55 | A | **done** |
-| C | `validation` | `td::validation` | 24 | B | **done** |
-| D | `persistence` | `td::persistence` | 29 | B | **done** |
-| E | `mechanics` | `td::mechanics` | 44 | A | **done** |
-| F | `spatial` | `td::spatial` | 23 | B | **done** |
-| G | `state` | `td::state` | 30 | F, E | planned |
-| H | `commands` | `td::commands` | 22 | G | planned |
-| I | `engine` | `td::engine` | 35 | H | planned |
-| J | `campaign` | `td::campaign` | 22 | I, D | planned |
-| K | `replay` | `td::replay` | 16 | J | planned |
-| L | `editor` | `td::editor` | 21 | K | planned |
-| M | `api` | `td::api` / `td::godot` | 16 | L | planned |
+Классов в диаграмме больше, чем в коде. Для каждого слоя сделаны основные классы,
+которых хватает, чтобы игра работала: уровень загружается из проекта, башни строятся,
+враги идут и умирают, а повтор партии даёт тот же результат. Остальное добавляем по мере
+надобности. В слое A из 26 классов написано 13.
 
-Class counts are taken from the layer diagram. For layer A, the block description
-lists 26 classes; only the 13 that the next layers use are written now.
+## Правило зависимостей
 
-```
-M  Public API and Godot Integration
- |
-L  Dev Tools
- |
-K  Replay
- |
-J  Campaign and Session ------+
- |                            |
-I  Simulation Engine          |
- |                            |
-H  Commands                   |
- |                            |
-G  Simulation State           |
- |        |                   |
- |   E  Mechanics and Plugins |
- |        |                   D  Persistence
-F  Spatial |                   |
- |        +---- C  Validation -+
- |             |
- +---- B  Definitions
-        |
-        A  Foundation
-```
+Зависимости идут только вниз. Слой может использовать те слои, от которых зависит,
+и всё, что лежит ниже. Вверх ничего не зависит, поэтому циклов нет. Это проверяет сама
+сборка: в `td_add_module` у модуля перечислено, что ему можно подключать, и заголовки
+остальных модулей ему просто не видны.
 
-Only direct dependencies are drawn; the rest are transitive (for example M -> A).
-
-## The dependency rule
-
-Every dependency points down. A module may use the modules it depends on and,
-through them, everything below. Nothing ever depends upward, so the graph has
-no cycles. This is enforced by the build: a module's `td_add_module(... DEPENDS ...)`
-lists exactly the modules it may include, and a header from any other module is
-not on its include path.
-
-## Folder layout of one module
+## Как устроен модуль
 
 ```
-modules/<name>/
-  CMakeLists.txt              td_add_module(<name> SOURCES ... DEPENDS ... TESTS ...)
-  include/td/<name>/*.h       public headers, included as "td/<name>/Thing.h"
+modules/<имя>/
+  CMakeLists.txt
+  include/td/<имя>/*.h
   src/*.cpp
-  tests/*.cpp                 Catch2; one ctest entry per module
+  tests/*.cpp
   README.md
 ```
 
-Module folders for layers that are not written yet contain only a `README.md`
-(namespace, dependencies, status). They are added to `modules/CMakeLists.txt`
-in the commit that implements them.
+Заголовки подключаются так: `#include "td/<имя>/Thing.h"`.
 
-## Working in commits
+## Классы слоя A, которые ещё не написаны
 
-One layer is one commit, bottom-up, and every commit builds and passes all tests
-on its own.
+В описании слоя A 26 классов, но писать то, что пока никто не использует, смысла нет.
+Остальные добавим в `td::core`, когда они понадобятся.
 
-| # | Commit | Adds |
-|---|---|---|
-| 1 | `feat(core): layer A, foundation` | repository skeleton, CMake, `td::core` with tests |
-| 2 | `feat(defs): layer B, definitions` | configuration data model |
-| 3 | `feat(validation): layer C` | validators, ports `IMechanicCatalog` / `IRouteVerifier` |
-| 4 | `feat(persistence): layer D` | JSON read/write of definitions |
-| 5 | `feat(mechanics): layer E` | mechanics and plugins |
-| 6 | `feat(spatial): layer F` | hex map, routing |
-| 7 | `feat(state): layer G` | simulation state |
-| 8 | `feat(commands): layer H` | player commands |
-| 9 | `feat(engine): layer I` | tick loop and systems |
-| 10 | `feat(campaign): layer J` | campaign and session |
-| 11 | `feat(replay): layer K` | replay and checksums |
-| 12 | `feat(editor): layer L` | developer tools |
-| 13 | `feat(api): layer M` | public API, GDExtension wrapper |
-
-## Block A: classes written when first needed
-
-The block description (`docs/design/A_foundation_detailed.md`) lists 26 classes.
-Writing classes nobody uses yet is wasted code, so layer A contains only what
-layers B and C use. The rest is added to `td::core` in the commit of the layer
-that first needs it (the layer shown is the expected one).
-
-| Class | Added with layer |
+| Класс | Нужен в слое |
 |---|---|
-| `InstanceId`, `MonotonicCounter` | G (state) |
-| `Segment`, `HexLayout` | F (spatial) |
-| `IRandomGenerator`, `DeterministicRandom` | E (mechanics) or I (engine) |
-| `Sha256`, `Digest` | D (persistence): config hash; K (replay): checksums |
-| `EventPayload`, `EventDraft`, `Event`, `IEventSink`, `NullEventSink` | I (engine) |
+| InstanceId, MonotonicCounter | G |
+| Segment | F |
+| IRandomGenerator, DeterministicRandom | E или I |
+| Sha256, Digest | D (хеш конфига), K (контрольные суммы) |
+| EventPayload, EventDraft, Event, IEventSink, NullEventSink, EventTypeId | I |
 
-`EventTypeId` is added together with the events.
+## Коммиты
 
-## Design documents
+Каждый коммит собирается и проходит все тесты. Слои B..M сделаны тремя коммитами:
+B-F (данные, проверка, файлы, механики, поле), G-I (состояние, команды, движок) и
+J-M (кампания, реплеи, редактор, API, клиент Godot).
 
-`docs/design/` holds the agreed block descriptions (`00_DECISIONS.md`, blocks A, B, C).
-The code follows them class by class.
+## Описания слоёв
+
+Подробные описания блоков лежат в `docs/design/`: `00_DECISIONS.md` и блоки A, B, C.

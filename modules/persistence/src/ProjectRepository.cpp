@@ -15,4 +15,4 @@ td::core::Result<void> ProjectRepository::save(const td::defs::GameProject& proj
     return fs_->writeText(path, ProjectSerializer::toJson(project));
 }
 
-}  // namespace td::persistence
+}

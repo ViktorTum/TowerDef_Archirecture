@@ -39,4 +39,4 @@ StructureType StructureType::withParam(const std::string& name, td::core::Scalar
     return copy;
 }
 
-}  // namespace td::defs
+}

@@ -1,12 +1,9 @@
-# J. Campaign and Session
+# J. campaign
 
-| | |
-|---|---|
-| Namespace | `td::campaign` |
-| Classes (per diagram) | 22 |
-| Depends on | I `td::engine`, D `td::persistence` |
-| Status | not started |
+Кампания и игровая сессия.
 
+Namespace: `td::campaign`. Зависит от: I.
 
-Dependency rule: this module may use only the modules it depends on (and, through them, everything below).
-See `docs/ARCHITECTURE.md`.
+CampaignService (уровни по порядку, победа открывает следующий), CampaignProgress, LevelSession (превращает реальное время в шаги движка и ведёт журнал команд).
+
+Тесты в `tests/`, запуск: `ctest --test-dir build`.

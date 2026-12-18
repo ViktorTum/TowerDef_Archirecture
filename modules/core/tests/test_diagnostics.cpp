@@ -13,7 +13,7 @@ using namespace td::core;
 
 namespace {
 MechanicId mech(const char* text) { return MechanicId::tryParse(text).value(); }
-}  // namespace
+}
 
 TEST_CASE("Diagnostic keeps severity, code, path and message", "[diagnostics]") {
     const auto e = Diagnostic::error("outOfRange", "waves[2].groups[0].count", "must be > 0");

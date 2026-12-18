@@ -24,7 +24,7 @@ td::core::Result<void> withPath(td::core::Result<void> r, const char* section, c
         r.error().code(), std::string(section) + "." + id, r.error().message()));
 }
 
-}  // namespace
+}
 
 td::core::Result<void> GameProject::addStructure(StructureType type) {
     StructureId id = type.id();
@@ -58,4 +58,4 @@ td::core::Result<LevelDefinition> GameProject::findLevel(const LevelId& id) cons
     return findIn<LevelDefinition>(levels_, id, "levels");
 }
 
-}  // namespace td::defs
+}

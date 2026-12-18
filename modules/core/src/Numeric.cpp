@@ -17,7 +17,7 @@ void requireFinite(Scalar value) {
     if (!std::isfinite(value)) throw std::invalid_argument("value must be finite");
 }
 
-}  // namespace
+}
 
 bool NumericUtils::isFinite(Scalar value) { return std::isfinite(value); }
 
@@ -44,4 +44,4 @@ bool NumericUtils::approxEqual(Scalar a, Scalar b, Scalar relEps) {
     return std::fabs(a - b) <= relEps * std::max({1.0, std::fabs(a), std::fabs(b)});
 }
 
-}  // namespace td::core
+}

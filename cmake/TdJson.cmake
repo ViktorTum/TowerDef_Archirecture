@@ -1,4 +1,3 @@
-# nlohmann/json, header-only. Downloaded once at configure time, like Catch2.
 include(FetchContent)
 FetchContent_Declare(
     nlohmann_json

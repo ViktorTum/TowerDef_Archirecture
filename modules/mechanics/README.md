@@ -1,18 +1,9 @@
-# E. Mechanics and Plugins
+# E. mechanics
 
-| | |
-|---|---|
-| Namespace | `td::mechanics` |
-| Classes (per diagram) | 44 |
-| Depends on | A `td::core` |
-| Status | **done** |
+Механики: способ выстрела, способ подсчёта урона.
 
+Namespace: `td::mechanics`. Зависит от: A.
 
-Dependency rule: this module may use only the modules it depends on (and, through them, everything below).
-See `docs/ARCHITECTURE.md`.
+IMechanic, IDamageMechanic, HitscanFire, SingleTargetDamage, MechanicRegistry. Новую механику можно добавить, не трогая движок.
 
-## What is implemented
-
-IMechanic, IDamageMechanic, built-in HitscanFire and SingleTargetDamage, MechanicRegistry (new mechanics are added by registering them).
-
-Tests: `tests/`, run with `ctest --test-dir build`.
+Тесты в `tests/`, запуск: `ctest --test-dir build`.

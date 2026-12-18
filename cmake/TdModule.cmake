@@ -13,14 +13,6 @@ function(td_target_warnings target)
     endif()
 endfunction()
 
-# td_add_module(<name>
-#     SOURCES <files...>     # relative to the module directory
-#     DEPENDS <targets...>   # other td:: modules this module may use
-#     TESTS   <files...>)    # unit tests, optional
-#
-# Convention: core/<name>/include/td/<name>/*.hpp, src/*.cpp, tests/*.cpp.
-# Creates the static library td_<name> (alias td::<name>) and, when tests are
-# enabled, the executable td_<name>_tests registered as one ctest entry.
 function(td_add_module name)
     cmake_parse_arguments(M "" "" "SOURCES;DEPENDS;TESTS" ${ARGN})
     set(target td_${name})

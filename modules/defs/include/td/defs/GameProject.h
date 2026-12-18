@@ -11,8 +11,6 @@
 
 namespace td::defs {
 
-// Everything a developer configured for one game: structure types, enemy types
-// and levels. The root of all definitions; the engine only reads it.
 class GameProject {
 public:
     explicit GameProject(std::string name = "project") : name_(std::move(name)) {}
@@ -24,7 +22,6 @@ public:
     td::core::Result<void> addEnemy(EnemyType type);
     td::core::Result<void> addLevel(LevelDefinition level);
 
-    // Same id must already exist.
     td::core::Result<void> replaceStructure(StructureType type);
 
     td::core::Result<StructureType> findStructure(const StructureId& id) const;
@@ -42,4 +39,4 @@ private:
     td::core::Registry<LevelId, LevelDefinition> levels_;
 };
 
-}  // namespace td::defs
+}

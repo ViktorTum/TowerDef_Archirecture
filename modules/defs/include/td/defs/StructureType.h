@@ -9,10 +9,6 @@
 
 namespace td::defs {
 
-// What a kind of structure (a tower) is, as written by the developer in the
-// config: its price, which mechanics it uses and its numeric parameters.
-// Parameters of a tower: "damage", "range" (tiles), "cooldown" (seconds).
-// A plain data class: checking the values is the job of the validation module.
 class StructureType {
 public:
     StructureType(StructureId id, std::string kind, int cost, std::string damageType,
@@ -27,7 +23,6 @@ public:
     const td::core::MechanicId& damageMechanicId() const { return damageMechanicId_; }
     const std::map<std::string, td::core::Scalar>& params() const { return params_; }
 
-    // Failure (code "missingParam") when the parameter is not set.
     td::core::Result<td::core::Scalar> getParam(const std::string& name) const;
 
     StructureType withCost(int cost) const;
@@ -43,4 +38,4 @@ private:
     std::map<std::string, td::core::Scalar> params_;
 };
 
-}  // namespace td::defs
+}

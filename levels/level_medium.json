@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "name": "first_road",
+  "map": {
+    "width": 9,
+    "height": 6,
+    "road": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        2
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        5,
+        4
+      ]
+    ]
+  },
+  "economy": {
+    "startCoins": 200,
+    "goalHealth": 12
+  },
+  "structures": {
+    "arrow_tower": {
+      "cost": 50,
+      "range": 2.2,
+      "damage": 10,
+      "interval": 0.5
+    },
+    "cannon": {
+      "cost": 90,
+      "range": 2.6,
+      "damage": 35,
+      "interval": 1.5
+    },
+    "sniper": {
+      "cost": 120,
+      "range": 4.5,
+      "damage": 60,
+      "interval": 2.0
+    }
+  },
+  "enemies": {
+    "grunt": {
+      "health": 30,
+      "speed": 1.2,
+      "reward": 12
+    },
+    "runner": {
+      "health": 18,
+      "speed": 2.4,
+      "reward": 10
+    },
+    "brute": {
+      "health": 160,
+      "speed": 0.7,
+      "reward": 40
+    }
+  },
+  "waves": [
+    {
+      "enemy": "grunt",
+      "count": 6,
+      "interval": 1.2,
+      "delay": 0
+    },
+    {
+      "enemy": "runner",
+      "count": 8,
+      "interval": 0.8,
+      "delay": 14
+    },
+    {
+      "enemy": "grunt",
+      "count": 10,
+      "interval": 0.9,
+      "delay": 28
+    },
+    {
+      "enemy": "brute",
+      "count": 3,
+      "interval": 3,
+      "delay": 45
+    },
+    {
+      "enemy": "runner",
+      "count": 10,
+      "interval": 0.6,
+      "delay": 60
+    },
+    {
+      "enemy": "brute",
+      "count": 5,
+      "interval": 2.5,
+      "delay": 75
+    }
+  ]
+}

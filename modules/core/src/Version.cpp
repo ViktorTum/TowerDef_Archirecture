@@ -12,7 +12,6 @@ Result<Version> bad(std::string_view text) {
         "invalidVersion", "", "version \"" + std::string(text) + "\" must look like 1.2.3"));
 }
 
-// A non-empty run of digits without a leading zero, fitting into uint32.
 bool parsePart(std::string_view part, std::uint32_t& out) {
     if (part.empty() || part.size() > 10) return false;
     if (part.size() > 1 && part[0] == '0') return false;
@@ -26,7 +25,7 @@ bool parsePart(std::string_view part, std::uint32_t& out) {
     return true;
 }
 
-}  // namespace
+}
 
 Result<Version> Version::parse(std::string_view text) {
     std::array<std::uint32_t, 3> parts{};
@@ -44,4 +43,4 @@ std::string Version::toString() const {
     return std::to_string(major_) + "." + std::to_string(minor_) + "." + std::to_string(patch_);
 }
 
-}  // namespace td::core
+}

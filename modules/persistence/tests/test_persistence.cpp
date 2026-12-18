@@ -37,7 +37,7 @@ GameProject sampleProject() {
     return p;
 }
 
-}  // namespace
+}
 
 TEST_CASE("a project survives a round trip through JSON", "[persistence]") {
     const GameProject original = sampleProject();

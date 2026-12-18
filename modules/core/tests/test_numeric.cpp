@@ -25,11 +25,11 @@ TEST_CASE("inClosedRange includes both ends", "[numeric]") {
 }
 
 TEST_CASE("plain ceil is wrong for 0.14 / 0.02, ceilTolerant is right", "[numeric]") {
-    const Scalar ratio = 0.14 / 0.02;  // 7.000000000000001
+    const Scalar ratio = 0.14 / 0.02;
     CHECK(std::ceil(ratio) == 8.0);
     CHECK(NumericUtils::ceilTolerant(ratio) == 7);
 
-    const Scalar triple = 0.1 * 3 / 0.1;  // 3.0000000000000004
+    const Scalar triple = 0.1 * 3 / 0.1;
     CHECK(std::ceil(triple) == 4.0);
     CHECK(NumericUtils::ceilTolerant(triple) == 3);
 }
@@ -43,7 +43,7 @@ TEST_CASE("ceilTolerant still rounds real fractions up", "[numeric]") {
 }
 
 TEST_CASE("floorTolerant: 0.29 * 100 is 29, not 28", "[numeric]") {
-    const Scalar value = 0.29 * 100;  // 28.999999999999996
+    const Scalar value = 0.29 * 100;
     CHECK(std::floor(value) == 28.0);
     CHECK(NumericUtils::floorTolerant(value) == 29);
     CHECK(NumericUtils::floorTolerant(2.7) == 2);

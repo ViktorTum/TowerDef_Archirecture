@@ -1,12 +1,9 @@
-# G. Simulation State
+# G. state
 
-| | |
-|---|---|
-| Namespace | `td::state` |
-| Classes (per diagram) | 30 |
-| Depends on | F `td::spatial`, E `td::mechanics` |
-| Status | not started |
+Состояние игры в каждый момент.
 
+Namespace: `td::state`. Зависит от: F.
 
-Dependency rule: this module may use only the modules it depends on (and, through them, everything below).
-See `docs/ARCHITECTURE.md`.
+Enemy, PlacedStructure, GameState (время, деньги, жизни, враги, башни, исход, хеш), RenderSnapshot (копия для отрисовки).
+
+Тесты в `tests/`, запуск: `ctest --test-dir build`.

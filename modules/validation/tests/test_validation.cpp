@@ -52,7 +52,7 @@ bool hasCode(const DiagnosticList& list, const std::string& code, const std::str
     });
 }
 
-}  // namespace
+}
 
 TEST_CASE("a correct project has no diagnostics", "[validation]") {
     const GameProject p = goodProject();

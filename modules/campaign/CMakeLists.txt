@@ -1,0 +1,10 @@
+td_add_module(campaign
+    SOURCES
+        src/CampaignProgress.cpp
+        src/LevelSession.cpp
+        src/CampaignService.cpp
+    DEPENDS
+        td::engine
+    TESTS
+        tests/test_campaign.cpp
+)

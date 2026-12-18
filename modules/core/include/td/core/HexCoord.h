@@ -9,8 +9,6 @@
 
 namespace td::core {
 
-// Axial coordinates (q, r) of a hex cell: the discrete part of the world,
-// "which cell". Pure integer arithmetic, independent of Scalar.
 class HexCoord {
 public:
     HexCoord() : q_(0), r_(0) {}
@@ -24,7 +22,6 @@ public:
         return {q_ + o.dq, r_ + o.dr};
     }
 
-    // In the canonical direction order.
     std::array<HexCoord, 6> neighbors() const {
         std::array<HexCoord, 6> out;
         std::size_t i = 0;
@@ -49,7 +46,7 @@ private:
     std::int32_t r_;
 };
 
-}  // namespace td::core
+}
 
 namespace std {
 template <>
@@ -60,4 +57,4 @@ struct hash<td::core::HexCoord> {
         return std::hash<std::uint64_t>{}((q << 32) | r);
     }
 };
-}  // namespace std
+}

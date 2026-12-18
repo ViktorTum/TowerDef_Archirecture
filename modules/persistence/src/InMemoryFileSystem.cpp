@@ -19,4 +19,4 @@ td::core::Result<void> InMemoryFileSystem::writeText(const std::string& path, co
     return td::core::Result<void>::success();
 }
 
-}  // namespace td::persistence
+}

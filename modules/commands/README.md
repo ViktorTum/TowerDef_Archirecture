@@ -1,12 +1,9 @@
-# H. Commands
+# H. commands
 
-| | |
-|---|---|
-| Namespace | `td::commands` |
-| Classes (per diagram) | 22 |
-| Depends on | G `td::state` |
-| Status | not started |
+Команды игрока.
 
+Namespace: `td::commands`. Зависит от: G.
 
-Dependency rule: this module may use only the modules it depends on (and, through them, everything below).
-See `docs/ARCHITECTURE.md`.
+Command, BuildCommand, CommandProcessor. Команды копятся и выполняются в начале следующего шага.
+
+Тесты в `tests/`, запуск: `ctest --test-dir build`.

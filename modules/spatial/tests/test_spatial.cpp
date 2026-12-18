@@ -19,7 +19,7 @@ LevelDefinition level() {
     l.road = {HexCoord(0, 0), HexCoord(1, 0), HexCoord(2, 0), HexCoord(3, 0)};
     return l;
 }
-}  // namespace
+}
 
 TEST_CASE("HexGrid built from a level has all its cells", "[spatial]") {
     const HexGrid map = HexGrid::mapOf(level());

@@ -60,4 +60,4 @@ DiagnosticList LevelValidator::validate(const td::defs::LevelDefinition& level,
     return out;
 }
 
-}  // namespace td::validation
+}
