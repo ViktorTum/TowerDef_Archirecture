@@ -5,6 +5,7 @@
 
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 
 using namespace godot;
 
@@ -84,6 +85,8 @@ TdGame::TdGame() : session_(std::make_unique<td::api::GameSession>()) {}
 void TdGame::_bind_methods() {
     ClassDB::bind_method(D_METHOD("load_level", "level"), &TdGame::load_level);
     ClassDB::bind_method(D_METHOD("get_info"), &TdGame::get_info);
+    ClassDB::bind_method(D_METHOD("build", "structure_id", "q", "r"), &TdGame::build);
+    ClassDB::bind_method(D_METHOD("update", "delta"), &TdGame::update);
     ClassDB::bind_method(D_METHOD("tick"), &TdGame::tick);
     ClassDB::bind_method(D_METHOD("get_snapshot"), &TdGame::get_snapshot);
 }
@@ -156,6 +159,7 @@ Array TdGame::load_level(const Dictionary& level) {
             w.enemy = rd.text(d, "enemy", at);
             w.count = rd.whole(d, "count", at);
             w.interval = rd.num(d, "interval", at);
+            if (d.has("delay")) w.startAt = rd.num(d, "delay", at);
             cfg.waves.push_back(w);
         }
 
@@ -178,8 +182,37 @@ Dictionary TdGame::get_info() const {
         out["structures"] = i.structures;
         out["enemies"] = i.enemies;
         out["waves"] = i.waves;
+        out["start_coins"] = i.startCoins;
+        out["goal_health"] = i.goalHealth;
+
+        Array mapCells;
+        for (const td::api::CellView& c : i.mapCells) mapCells.push_back(Vector2i(c.q, c.r));
+        out["map_cells"] = mapCells;
+        Array road;
+        for (const td::api::CellView& c : i.road) road.push_back(Vector2i(c.q, c.r));
+        out["road"] = road;
+
+        Array defs;
+        for (const td::api::StructureDef& s : i.structureDefs) {
+            Dictionary d;
+            d["id"] = toGodot(s.id);
+            d["cost"] = s.cost;
+            d["range"] = s.range;
+            defs.push_back(d);
+        }
+        out["structure_defs"] = defs;
     });
     return out;
+}
+
+String TdGame::build(const String& structure_id, int q, int r) {
+    String problem;
+    guarded("build", [&] { problem = toGodot(session_->build(fromGodot(structure_id), q, r)); });
+    return problem;
+}
+
+void TdGame::update(double delta) {
+    guarded("update", [&] { session_->update(delta); });
 }
 
 void TdGame::tick() {
@@ -188,7 +221,43 @@ void TdGame::tick() {
 
 Dictionary TdGame::get_snapshot() const {
     Dictionary out;
-    guarded("get_snapshot", [&] { out["tick"] = static_cast<int64_t>(session_->snapshot().tick); });
+    guarded("get_snapshot", [&] {
+        const td::api::Snapshot s = session_->snapshot();
+        out["tick"] = static_cast<int64_t>(s.tick);
+        out["coins"] = s.coins;
+        out["lives"] = s.lives;
+        out["outcome"] = toGodot(s.outcome);
+
+        Array enemies;
+        for (const td::api::EnemyView& e : s.enemies) {
+            Dictionary d;
+            d["id"] = e.id;
+            d["type"] = toGodot(e.type);
+            d["x"] = e.x;
+            d["y"] = e.y;
+            d["health"] = e.health;
+            d["max_health"] = e.maxHealth;
+            enemies.push_back(d);
+        }
+        out["enemies"] = enemies;
+
+        Array structures;
+        for (const td::api::StructureView& v : s.structures) {
+            Dictionary d;
+            d["id"] = v.id;
+            d["type"] = toGodot(v.type);
+            d["q"] = v.q;
+            d["r"] = v.r;
+            d["x"] = v.x;
+            d["y"] = v.y;
+            structures.push_back(d);
+        }
+        out["structures"] = structures;
+
+        Array messages;
+        for (const std::string& m : s.messages) messages.push_back(toGodot(m));
+        out["messages"] = messages;
+    });
     return out;
 }
 }
