@@ -1,5 +1,8 @@
 #include "td/api/GameSession.h"
 
+#include <map>
+#include <optional>
+
 #include "td/api/EngineApi.h"
 #include "td/commands/BuildCommand.h"
 #include "td/core/Diagnostic.h"
@@ -27,7 +30,8 @@ td::defs::GameProject toProject(const LevelConfig& c, std::vector<std::string>& 
         if (!r.isOk()) note(r.error());
     };
 
-    const auto fire = td::core::MechanicId::tryParse("hitscan_fire").value();
+    const auto hitscan = td::core::MechanicId::tryParse("hitscan_fire").value();
+    const auto projectile = td::core::MechanicId::tryParse("projectile_fire").value();
     const auto damage = td::core::MechanicId::tryParse("single_target_damage").value();
 
     for (const StructureDef& s : c.structures) {
@@ -36,9 +40,12 @@ td::defs::GameProject toProject(const LevelConfig& c, std::vector<std::string>& 
             problems.push_back("structures." + s.id + ": invalid id (use a-z, 0-9, _)");
             continue;
         }
+        std::map<std::string, td::core::Scalar> params = {
+            {"damage", s.damage}, {"range", s.range}, {"cooldown", s.interval}};
+        const bool flies = s.projectileSpeed != 0;
+        if (flies) params["projectileSpeed"] = s.projectileSpeed;
         noteIfFailed(project.addStructure(StructureType(
-            id.value(), "tower", s.cost, "physical", fire, damage,
-            {{"damage", s.damage}, {"range", s.range}, {"cooldown", s.interval}})));
+            id.value(), "tower", s.cost, "physical", flies ? projectile : hitscan, damage, params)));
     }
 
     for (const EnemyDef& e : c.enemies) {
@@ -47,7 +54,9 @@ td::defs::GameProject toProject(const LevelConfig& c, std::vector<std::string>& 
             problems.push_back("enemies." + e.id + ": invalid id (use a-z, 0-9, _)");
             continue;
         }
-        noteIfFailed(project.addEnemy(EnemyType(id.value(), e.health, e.speed, e.reward)));
+        std::optional<DodgeSkill> dodge;
+        if (e.canDodge) dodge = DodgeSkill{e.dodgeReaction, e.dodgeDistance, e.dodgeCooldown};
+        noteIfFailed(project.addEnemy(EnemyType(id.value(), e.health, e.speed, e.reward, {}, dodge)));
     }
 
     LevelDefinition level(LevelId::tryParse(kLevelId).value(), c.name);
@@ -83,6 +92,7 @@ LevelInfo makeInfo(const LevelConfig& c, const td::defs::LevelDefinition& level)
     info.startCoins = c.startCoins;
     info.goalHealth = c.goalHealth;
     info.structureDefs = c.structures;
+    info.enemyDefs = c.enemies;
     return info;
 }
 }
@@ -152,11 +162,15 @@ Snapshot GameSession::snapshot() const {
     out.outcome = td::state::toString(s.outcome());
     for (const auto& e : s.enemies()) {
         const td::core::Vec2 p = e.position();
-        out.enemies.push_back({e.id(), e.typeId().str(), p.x(), p.y(), e.health(), e.maxHealth()});
+        out.enemies.push_back({e.id(), e.typeId().str(), p.x(), p.y(), e.health(), e.maxHealth(), e.heading(), e.isDodging()});
     }
     for (const auto& st : s.structures()) {
         const td::core::Vec2 p = td::spatial::HexLayout::toPlane(st.cell());
-        out.structures.push_back({st.id(), st.typeId().str(), st.cell().q(), st.cell().r(), p.x(), p.y()});
+        out.structures.push_back({st.id(), st.typeId().str(), st.cell().q(), st.cell().r(), p.x(), p.y(), st.facing()});
+    }
+    for (const auto& pr : s.projectiles()) {
+        const td::core::Vec2 p = pr.position();
+        out.projectiles.push_back({pr.id(), pr.towerType().str(), p.x(), p.y(), pr.angle()});
     }
     return out;
 }
