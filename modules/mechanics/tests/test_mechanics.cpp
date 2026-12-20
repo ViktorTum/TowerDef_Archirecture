@@ -2,6 +2,7 @@
 
 #include "td/mechanics/HitscanFire.h"
 #include "td/mechanics/MechanicRegistry.h"
+#include "td/mechanics/ProjectileFire.h"
 #include "td/mechanics/SingleTargetDamage.h"
 
 using namespace td::mechanics;
@@ -30,14 +31,20 @@ TEST_CASE("built-in mechanics report id and kind", "[mechanics]") {
     CHECK(SingleTargetDamage().getKind() == "damage");
     CHECK(HitscanFire().getId() == mech("hitscan_fire"));
     CHECK(HitscanFire().getKind() == "fire");
+    CHECK(ProjectileFire().getId() == mech("projectile_fire"));
+    CHECK(ProjectileFire().getKind() == "fire");
 }
 
 TEST_CASE("withBuiltIns knows the shipped mechanics", "[mechanics]") {
     const MechanicRegistry r = MechanicRegistry::withBuiltIns();
     CHECK(r.exists(mech("hitscan_fire")));
+    CHECK(r.exists(mech("projectile_fire")));
     CHECK(r.exists(mech("single_target_damage")));
     CHECK_FALSE(r.exists(mech("laser")));
-    CHECK(r.ids().size() == 2);
+    CHECK(r.ids().size() == 3);
+    auto found = r.find(mech("projectile_fire"));
+    REQUIRE(found.isOk());
+    CHECK(found.value()->getKind() == "fire");
 }
 
 TEST_CASE("registry rejects a duplicate and a null mechanic", "[mechanics]") {

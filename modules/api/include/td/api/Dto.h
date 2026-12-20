@@ -15,6 +15,7 @@ struct StructureDef {
     double range = 0;
     double damage = 0;
     double interval = 0;
+    double projectileSpeed = 0;
 };
 
 struct EnemyDef {
@@ -22,6 +23,10 @@ struct EnemyDef {
     double health = 0;
     double speed = 0;
     int reward = 0;
+    bool canDodge = false;
+    double dodgeReaction = 0;
+    double dodgeDistance = 0;
+    double dodgeCooldown = 0;
 };
 
 struct WaveDef {
@@ -55,6 +60,7 @@ struct LevelInfo {
     std::vector<CellView> mapCells;
     std::vector<CellView> road;
     std::vector<StructureDef> structureDefs;
+    std::vector<EnemyDef> enemyDefs;
 };
 
 struct EnemyView {
@@ -64,6 +70,8 @@ struct EnemyView {
     double y = 0;
     double health = 0;
     double maxHealth = 0;
+    double angle = 0;
+    bool dodging = false;
 };
 
 struct StructureView {
@@ -73,6 +81,15 @@ struct StructureView {
     int r = 0;
     double x = 0;
     double y = 0;
+    double angle = 0;
+};
+
+struct ProjectileView {
+    int id = 0;
+    std::string type;
+    double x = 0;
+    double y = 0;
+    double angle = 0;
 };
 
 struct Snapshot {
@@ -82,6 +99,7 @@ struct Snapshot {
     std::string outcome = "running";
     std::vector<EnemyView> enemies;
     std::vector<StructureView> structures;
+    std::vector<ProjectileView> projectiles;
 
     std::vector<std::string> messages;
 };

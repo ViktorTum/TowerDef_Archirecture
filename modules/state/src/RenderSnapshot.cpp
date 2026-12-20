@@ -10,6 +10,7 @@ RenderSnapshot RenderSnapshot::from(const GameState& state) {
     s.outcome_ = state.outcome();
     s.enemies_ = state.enemies();
     s.structures_ = state.structures();
+    s.projectiles_ = state.projectiles();
     return s;
 }
 }

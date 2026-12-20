@@ -11,6 +11,8 @@ SimulationEngine::SimulationEngine(std::shared_ptr<const EngineConfig> config)
     phases_.push_back(std::make_unique<WaveSpawnPhase>(config_));
     phases_.push_back(std::make_unique<MovementPhase>(config_));
     phases_.push_back(std::make_unique<TowerPhase>(config_));
+    phases_.push_back(std::make_unique<DodgePhase>(config_));
+    phases_.push_back(std::make_unique<ProjectilePhase>(config_));
     phases_.push_back(std::make_unique<DeathPhase>(config_));
     phases_.push_back(std::make_unique<EndConditionPhase>(config_));
 }

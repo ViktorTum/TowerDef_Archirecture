@@ -48,6 +48,7 @@ DiagnosticList StructureTypeValidator::validate(const td::defs::StructureType& s
     requirePositive(out, s, "damage", 0);
     requirePositive(out, s, "range", 0);
     requirePositive(out, s, "cooldown", kMinCooldown);
+    if (s.fireMechanicId().str() == "projectile_fire") requirePositive(out, s, "projectileSpeed", 0);
     return out;
 }
 }

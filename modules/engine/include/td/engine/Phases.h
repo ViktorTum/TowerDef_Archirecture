@@ -36,6 +36,26 @@ private:
     std::shared_ptr<const EngineConfig> config_;
 };
 
+class DodgePhase : public ISimulationPhase {
+public:
+    explicit DodgePhase(std::shared_ptr<const EngineConfig> config) : config_(std::move(config)) {}
+    std::string getName() const override { return "dodge"; }
+    void execute(td::state::GameState& state) override;
+
+private:
+    std::shared_ptr<const EngineConfig> config_;
+};
+
+class ProjectilePhase : public ISimulationPhase {
+public:
+    explicit ProjectilePhase(std::shared_ptr<const EngineConfig> config) : config_(std::move(config)) {}
+    std::string getName() const override { return "projectile"; }
+    void execute(td::state::GameState& state) override;
+
+private:
+    std::shared_ptr<const EngineConfig> config_;
+};
+
 class DeathPhase : public ISimulationPhase {
 public:
     explicit DeathPhase(std::shared_ptr<const EngineConfig> config) : config_(std::move(config)) {}
