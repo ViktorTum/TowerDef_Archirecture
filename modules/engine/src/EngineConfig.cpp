@@ -57,7 +57,21 @@ Result<Ptr> EngineConfig::create(const td::defs::GameProject& project, const td:
         if (!cooldown.isOk()) return fail(cooldown.error());
         stats.cooldownTicks = static_cast<int>(cooldown.value().value());
         stats.damageType = type.damageType();
+        if (type.fireMechanicId().str() == "projectile_fire")
+            stats.projectileSpeed = type.getParam("projectileSpeed").valueOr(0) * cfg->step_.seconds();
         cfg->towers_.emplace(type.id(), std::move(stats));
+    }
+
+    for (const auto& item : project.enemies()) {
+        const auto& skill = item.second.dodge();
+        if (!skill) continue;
+        const auto cooldown = cfg->step_.intervalToTicks(skill->cooldownSeconds);
+        if (!cooldown.isOk()) return fail(cooldown.error());
+        DodgeStats dodge;
+        dodge.reaction = skill->reactionRadius;
+        dodge.sidestep = skill->sidestep;
+        dodge.cooldownTicks = static_cast<int>(cooldown.value().value());
+        cfg->dodgers_.emplace(item.second.id(), dodge);
     }
 
     for (const auto& wave : cfg->level_.waves) {
@@ -76,6 +90,11 @@ Result<Ptr> EngineConfig::create(const td::defs::GameProject& project, const td:
 const TowerStats* EngineConfig::towerStats(const td::defs::StructureId& id) const {
     const auto it = towers_.find(id);
     return it == towers_.end() ? nullptr : &it->second;
+}
+
+const DodgeStats* EngineConfig::dodgeStats(const td::defs::EnemyId& id) const {
+    const auto it = dodgers_.find(id);
+    return it == dodgers_.end() ? nullptr : &it->second;
 }
 
 }

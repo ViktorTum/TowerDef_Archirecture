@@ -78,13 +78,26 @@ StructureType readStructure(const json& j, const std::string& path) {
                          std::move(damage), std::move(params));
 }
 
+std::optional<DodgeSkill> readDodge(const json& j, const std::string& path) {
+    if (!j.contains("dodge")) return std::nullopt;
+    const json& d = j.at("dodge");
+    const std::string dodgePath = path + ".dodge";
+    if (!d.is_object()) throw ParseError{dodgePath, "must be an object"};
+    DodgeSkill skill;
+    skill.reactionRadius = getNumber(d, "reaction", dodgePath);
+    skill.sidestep = getNumber(d, "distance", dodgePath);
+    skill.cooldownSeconds = getNumber(d, "cooldown", dodgePath);
+    return skill;
+}
+
 EnemyType readEnemy(const json& j, const std::string& path) {
     EnemyId id = parseId<EnemyId>(getString(j, "id", path), path + ".id");
     double maxHealth = getNumber(j, "maxHealth", path);
     double speed = getNumber(j, "speed", path);
     int reward = getInt(j, "reward", path);
     auto resistances = getNumberMap(j, "resistances", path);
-    return EnemyType(std::move(id), maxHealth, speed, reward, std::move(resistances));
+    auto dodge = readDodge(j, path);
+    return EnemyType(std::move(id), maxHealth, speed, reward, std::move(resistances), dodge);
 }
 
 LevelDefinition readLevel(const json& j, const std::string& path) {
@@ -151,6 +164,11 @@ std::string ProjectSerializer::toJson(const GameProject& project) {
         j["speed"] = e.speed();
         j["reward"] = e.reward();
         j["resistances"] = e.resistances();
+        if (e.dodge()) {
+            j["dodge"]["reaction"] = e.dodge()->reactionRadius;
+            j["dodge"]["distance"] = e.dodge()->sidestep;
+            j["dodge"]["cooldown"] = e.dodge()->cooldownSeconds;
+        }
         root["enemies"].push_back(j);
     }
 

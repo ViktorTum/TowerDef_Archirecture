@@ -131,6 +131,7 @@ Array TdGame::load_level(const Dictionary& level) {
             def.range = rd.num(d, "range", at);
             def.damage = rd.num(d, "damage", at);
             def.interval = rd.num(d, "interval", at);
+            if (d.has("projectileSpeed")) def.projectileSpeed = rd.num(d, "projectileSpeed", at);
             cfg.structures.push_back(def);
         }
 
@@ -145,6 +146,14 @@ Array TdGame::load_level(const Dictionary& level) {
             def.health = rd.num(d, "health", at);
             def.speed = rd.num(d, "speed", at);
             def.reward = rd.whole(d, "reward", at);
+            if (d.has("dodge")) {
+                const Dictionary dodge = rd.dict(d, "dodge", at);
+                const String dodgeAt = at + String("dodge.");
+                def.canDodge = true;
+                def.dodgeReaction = rd.num(dodge, "reaction", dodgeAt);
+                def.dodgeDistance = rd.num(dodge, "distance", dodgeAt);
+                def.dodgeCooldown = rd.num(dodge, "cooldown", dodgeAt);
+            }
             cfg.enemies.push_back(def);
         }
 
@@ -199,9 +208,21 @@ Dictionary TdGame::get_info() const {
             d["id"] = toGodot(s.id);
             d["cost"] = s.cost;
             d["range"] = s.range;
+            d["projectile_speed"] = s.projectileSpeed;
             defs.push_back(d);
         }
         out["structure_defs"] = defs;
+
+        Array enemyDefs;
+        for (const td::api::EnemyDef& e : i.enemyDefs) {
+            Dictionary d;
+            d["id"] = toGodot(e.id);
+            d["health"] = e.health;
+            d["speed"] = e.speed;
+            d["can_dodge"] = e.canDodge;
+            enemyDefs.push_back(d);
+        }
+        out["enemy_defs"] = enemyDefs;
     });
     return out;
 }
@@ -238,6 +259,8 @@ Dictionary TdGame::get_snapshot() const {
             d["y"] = e.y;
             d["health"] = e.health;
             d["max_health"] = e.maxHealth;
+            d["angle"] = e.angle;
+            d["dodging"] = e.dodging;
             enemies.push_back(d);
         }
         out["enemies"] = enemies;
@@ -251,9 +274,22 @@ Dictionary TdGame::get_snapshot() const {
             d["r"] = v.r;
             d["x"] = v.x;
             d["y"] = v.y;
+            d["angle"] = v.angle;
             structures.push_back(d);
         }
         out["structures"] = structures;
+
+        Array projectiles;
+        for (const td::api::ProjectileView& p : s.projectiles) {
+            Dictionary d;
+            d["id"] = p.id;
+            d["type"] = toGodot(p.type);
+            d["x"] = p.x;
+            d["y"] = p.y;
+            d["angle"] = p.angle;
+            projectiles.push_back(d);
+        }
+        out["projectiles"] = projectiles;
 
         Array messages;
         for (const std::string& m : s.messages) messages.push_back(toGodot(m));

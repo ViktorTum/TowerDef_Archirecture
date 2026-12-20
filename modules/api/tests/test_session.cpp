@@ -1,9 +1,11 @@
 #include <algorithm>
 #include <cmath>
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "td/api/GameSession.h"
+#include "td/spatial/HexLayout.h"
 
 using namespace td::api;
 
@@ -169,4 +171,145 @@ TEST_CASE("loading a level again starts from the beginning", "[session]") {
     REQUIRE(s.loadLevel(goodLevel()).empty());
     CHECK(s.snapshot().tick == 0);
     CHECK(s.snapshot().outcome == "running");
+}
+
+TEST_CASE("a tower with projectile speed shoots visible projectiles", "[projectiles]") {
+    GameSession s;
+    LevelConfig c = goodLevel();
+    c.structures[0].projectileSpeed = 8;
+    REQUIRE(s.loadLevel(c).empty());
+    s.build("cheap", 2, 1);
+    bool seen = false;
+    for (int i = 0; i < 40 && !seen; ++i) {
+        s.tick();
+        const Snapshot snap = s.snapshot();
+        if (!snap.projectiles.empty()) {
+            seen = true;
+            CHECK(snap.projectiles.size() == 1);
+            CHECK(snap.projectiles[0].type == "cheap");
+        }
+    }
+    CHECK(seen);
+}
+
+TEST_CASE("a tower named arrow_tower reports its projectile type", "[projectiles]") {
+    GameSession s;
+    LevelConfig c = goodLevel();
+    c.structures[0].id = "arrow_tower";
+    c.structures[0].projectileSpeed = 8;
+    REQUIRE(s.loadLevel(c).empty());
+    s.build("arrow_tower", 2, 1);
+    s.tick();
+    s.tick();
+    const Snapshot snap = s.snapshot();
+    REQUIRE(snap.projectiles.size() == 1);
+    CHECK(snap.projectiles[0].type == "arrow_tower");
+}
+
+TEST_CASE("a negative projectile speed is reported", "[projectiles]") {
+    GameSession s;
+    LevelConfig c = goodLevel();
+    c.structures[0].projectileSpeed = -1;
+    CHECK(mentions(s.loadLevel(c), "projectileSpeed"));
+}
+
+TEST_CASE("without projectile speed damage lands on the tick of the shot", "[projectiles]") {
+    GameSession s;
+    REQUIRE(s.loadLevel(goodLevel()).empty());
+    s.build("cheap", 2, 1);
+    for (int i = 0; i < 200; ++i) {
+        s.tick();
+        const Snapshot snap = s.snapshot();
+        REQUIRE(snap.projectiles.empty());
+        if (!snap.enemies.empty() && snap.enemies[0].health < snap.enemies[0].maxHealth) {
+            CHECK(snap.enemies[0].health == snap.enemies[0].maxHealth - 10);
+            CHECK(snap.structures[0].angle != 0);
+            return;
+        }
+    }
+    FAIL("the tower never hit an enemy");
+}
+
+TEST_CASE("snapshot fields describe projectiles and structures", "[projectiles]") {
+    GameSession s;
+    LevelConfig c = goodLevel();
+    c.structures[0].projectileSpeed = 8;
+    REQUIRE(s.loadLevel(c).empty());
+    s.build("cheap", 2, 1);
+    for (int i = 0; i < 40; ++i) {
+        s.tick();
+        const Snapshot snap = s.snapshot();
+        if (snap.projectiles.empty()) continue;
+        const StructureView& tower = snap.structures[0];
+        const ProjectileView& shot = snap.projectiles[0];
+        CHECK(tower.angle == Catch::Approx(std::atan2(snap.enemies[0].y - tower.y, snap.enemies[0].x - tower.x)).margin(0.5));
+        CHECK(std::hypot(shot.x - tower.x, shot.y - tower.y) < 2.0);
+        CHECK(shot.angle == Catch::Approx(tower.angle).margin(0.5));
+        return;
+    }
+    FAIL("no projectile was ever shown");
+}
+
+TEST_CASE("an enemy view reports its heading along the route", "[session]") {
+    GameSession s;
+    LevelConfig c = goodLevel();
+    c.road = {{0, 0}, {1, 0}, {1, 1}, {1, 2}};
+    c.width = 3;
+    c.height = 3;
+    REQUIRE(s.loadLevel(c).empty());
+    s.update(0.2);
+    CHECK(s.snapshot().enemies[0].angle == Catch::Approx(0.0).margin(1e-6));
+    s.update(1.5);
+    const Snapshot snap = s.snapshot();
+    REQUIRE_FALSE(snap.enemies.empty());
+    const td::core::Vec2 from = td::spatial::HexLayout::toPlane(td::core::HexCoord(1, 0));
+    const td::core::Vec2 to = td::spatial::HexLayout::toPlane(td::core::HexCoord(1, 1));
+    CHECK(snap.enemies[0].angle == Catch::Approx(std::atan2(to.y() - from.y(), to.x() - from.x())).margin(1e-6));
+    CHECK_FALSE(snap.enemies[0].dodging);
+}
+
+TEST_CASE("a dodging enemy is flagged in the snapshot", "[dodge]") {
+    GameSession s;
+    LevelConfig c = goodLevel();
+    c.structures[0].projectileSpeed = 8;
+    c.structures[0].damage = 1;
+    c.enemies[0].health = 1000;
+    c.enemies[0].canDodge = true;
+    c.enemies[0].dodgeReaction = 3.0;
+    c.enemies[0].dodgeDistance = 0.4;
+    c.enemies[0].dodgeCooldown = 1.0;
+    REQUIRE(s.loadLevel(c).empty());
+    s.build("cheap", 2, 1);
+    bool dodged = false;
+    for (int i = 0; i < 200 && !dodged; ++i) {
+        s.tick();
+        const Snapshot snap = s.snapshot();
+        for (const EnemyView& e : snap.enemies) dodged = dodged || e.dodging;
+    }
+    CHECK(dodged);
+}
+
+TEST_CASE("an enemy with a dodge skill is described in the level info", "[dodge]") {
+    GameSession s;
+    LevelConfig c = goodLevel();
+    c.enemies.push_back({"slippery", 20, 1.0, 5});
+    c.enemies.back().canDodge = true;
+    c.enemies.back().dodgeReaction = 2.0;
+    c.enemies.back().dodgeDistance = 0.3;
+    c.enemies.back().dodgeCooldown = 1.0;
+    REQUIRE(s.loadLevel(c).empty());
+    const LevelInfo info = s.levelInfo();
+    REQUIRE(info.enemyDefs.size() == 2);
+    CHECK_FALSE(info.enemyDefs[0].canDodge);
+    CHECK(info.enemyDefs[1].canDodge);
+}
+
+TEST_CASE("an enemy sidestep distance that is too large is reported", "[dodge]") {
+    GameSession s;
+    LevelConfig c = goodLevel();
+    c.enemies[0].canDodge = true;
+    c.enemies[0].dodgeReaction = 2.0;
+    c.enemies[0].dodgeDistance = 0.9;
+    c.enemies[0].dodgeCooldown = 1.0;
+    CHECK(mentions(s.loadLevel(c), "dodge.distance"));
 }

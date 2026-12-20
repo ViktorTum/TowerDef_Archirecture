@@ -16,6 +16,7 @@ public:
     Outcome outcome() const { return outcome_; }
     const std::vector<Enemy>& enemies() const { return enemies_; }
     const std::vector<PlacedStructure>& structures() const { return structures_; }
+    const std::vector<Projectile>& projectiles() const { return projectiles_; }
 
 private:
     RenderSnapshot() = default;
@@ -26,6 +27,7 @@ private:
     Outcome outcome_ = Outcome::Running;
     std::vector<Enemy> enemies_;
     std::vector<PlacedStructure> structures_;
+    std::vector<Projectile> projectiles_;
 };
 
 }

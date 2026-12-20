@@ -2,6 +2,7 @@ td_add_module(mechanics
     SOURCES
         src/SingleTargetDamage.cpp
         src/HitscanFire.cpp
+        src/ProjectileFire.cpp
         src/MechanicRegistry.cpp
     DEPENDS
         td::core

@@ -29,6 +29,18 @@ public:
 
     td::core::HexCoord currentCell() const;
     td::core::Vec2 position() const;
+    td::core::Vec2 positionAfter(td::core::Scalar distance) const;
+    td::core::Scalar heading() const;
+    td::core::Vec2 normal() const;
+
+    td::core::Scalar sideOffset() const { return sideOffset_; }
+    td::core::Scalar sideTarget() const { return sideTarget_; }
+    int dodgeCooldown() const { return dodgeCooldown_; }
+    bool isDodging() const { return sideTarget_ != 0; }
+    bool canDodge() const { return dodgeCooldown_ == 0; }
+
+    void startDodge(td::core::Scalar side, int cooldownTicks);
+    void updateSide(td::core::Scalar rushStep, td::core::Scalar returnStep);
 
 private:
     int id_;
@@ -37,6 +49,12 @@ private:
     td::core::Scalar maxHealth_;
     std::vector<td::core::HexCoord> route_;
     td::core::Scalar progress_;
+    td::core::Scalar sideOffset_;
+    td::core::Scalar sideTarget_;
+    int dodgeCooldown_;
+
+    td::core::Vec2 roadPointAt(td::core::Scalar progress) const;
+    td::core::Vec2 directionAt(td::core::Scalar progress) const;
 };
 
 }

@@ -15,9 +15,16 @@ namespace td::engine {
 struct TowerStats {
     td::core::Scalar damage = 0;
     td::core::Scalar range = 0;
+    td::core::Scalar projectileSpeed = 0;
     int cooldownTicks = 1;
     std::string damageType;
     std::shared_ptr<const td::mechanics::IDamageMechanic> damageMechanic;
+};
+
+struct DodgeStats {
+    td::core::Scalar reaction = 0;
+    td::core::Scalar sidestep = 0;
+    int cooldownTicks = 1;
 };
 
 class EngineConfig {
@@ -33,6 +40,7 @@ public:
     const std::vector<td::core::HexCoord>& route() const { return route_; }
 
     const TowerStats* towerStats(const td::defs::StructureId& id) const;
+    const DodgeStats* dodgeStats(const td::defs::EnemyId& id) const;
 
     std::int64_t spawnTick(std::size_t group, int index) const { return spawnTicks_[group][index]; }
     int totalEnemies() const { return totalEnemies_; }
@@ -46,6 +54,7 @@ private:
     td::core::FixedTimeStep step_;
     std::vector<td::core::HexCoord> route_;
     std::map<td::defs::StructureId, TowerStats> towers_;
+    std::map<td::defs::EnemyId, DodgeStats> dodgers_;
     std::vector<std::vector<std::int64_t>> spawnTicks_;
     int totalEnemies_ = 0;
 };

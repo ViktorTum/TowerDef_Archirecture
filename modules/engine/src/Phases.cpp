@@ -1,14 +1,31 @@
 #include "td/engine/Phases.h"
 
 #include <algorithm>
+#include <cmath>
 
+#include "td/core/Segment.h"
 #include "td/spatial/HexLayout.h"
 
 namespace td::engine {
 
+using td::core::Scalar;
+using td::core::Vec2;
 using td::state::Enemy;
 using td::state::GameState;
 using td::state::Outcome;
+using td::state::Projectile;
+
+namespace {
+
+constexpr Scalar kHitRadius = 0.3;
+constexpr Scalar kRushStep = 0.15;
+constexpr Scalar kReturnStep = 0.03;
+constexpr int kExtraFlightTicks = 5;
+constexpr int kLeadIterations = 4;
+
+Scalar angleOf(Vec2 v) { return std::atan2(v.y(), v.x()); }
+
+}
 
 void WaveSpawnPhase::execute(GameState& state) {
     const auto& waves = config_->level().waves;
@@ -56,10 +73,74 @@ void TowerPhase::execute(GameState& state) {
         if (target == nullptr) continue;
 
         const auto* enemyType = config_->project().enemies().find(target->typeId());
-        const td::core::Scalar resistance = enemyType ? enemyType->resistanceTo(stats->damageType) : 0;
-        target->takeDamage(stats->damageMechanic->computeDamage(stats->damage, resistance));
+        if (stats->projectileSpeed > 0) {
+            const Scalar speed = stats->projectileSpeed;
+            const Scalar step = enemyType ? enemyType->speed() * config_->step().seconds() : 0;
+            Vec2 aim = target->position();
+            Scalar flight = origin.distanceTo(aim) / speed;
+            for (int i = 0; i < kLeadIterations; ++i) {
+                aim = target->positionAfter(step * flight);
+                flight = origin.distanceTo(aim) / speed;
+            }
+            const Vec2 direction = (aim - origin).normalized();
+            state.projectiles().emplace_back(state.allocateEntityId(), tower.id(), target->id(), tower.typeId(),
+                                             origin, direction * speed,
+                                             static_cast<int>(std::ceil(flight)) + kExtraFlightTicks);
+            tower.setFacing(angleOf(direction));
+        } else {
+            const Scalar resistance = enemyType ? enemyType->resistanceTo(stats->damageType) : 0;
+            target->takeDamage(stats->damageMechanic->computeDamage(stats->damage, resistance));
+            tower.setFacing(angleOf(target->position() - origin));
+        }
         tower.setCooldownTicksLeft(stats->cooldownTicks);
     }
+}
+
+void DodgePhase::execute(GameState& state) {
+    for (Enemy& enemy : state.enemies()) {
+        if (enemy.isDead() || !enemy.canDodge()) continue;
+        const DodgeStats* dodge = config_->dodgeStats(enemy.typeId());
+        if (dodge == nullptr) continue;
+        for (const Projectile& p : state.projectiles()) {
+            if (p.targetId() != enemy.id()) continue;
+            if (p.position().distanceTo(enemy.position()) > dodge->reaction) continue;
+            const Vec2 across(-p.velocity().y(), p.velocity().x());
+            const Scalar side = across.dot(enemy.position() - p.position());
+            const Scalar away = enemy.normal().dot(across) * side;
+            enemy.startDodge(away >= 0 ? dodge->sidestep : -dodge->sidestep, dodge->cooldownTicks);
+            break;
+        }
+    }
+    for (Enemy& enemy : state.enemies()) enemy.updateSide(kRushStep, kReturnStep);
+}
+
+void ProjectilePhase::execute(GameState& state) {
+    std::vector<Projectile> flying;
+    for (Projectile p : state.projectiles()) {
+        const td::core::Segment path(p.position(), p.position() + p.velocity());
+        Enemy* victim = nullptr;
+        Scalar nearest = 0;
+        for (Enemy& enemy : state.enemies()) {
+            if (enemy.isDead() || path.distanceTo(enemy.position()) > kHitRadius) continue;
+            const Scalar along = path.projectionOf(enemy.position());
+            if (victim == nullptr || along < nearest) {
+                victim = &enemy;
+                nearest = along;
+            }
+        }
+        if (victim != nullptr) {
+            const TowerStats* stats = config_->towerStats(p.towerType());
+            const auto* enemyType = config_->project().enemies().find(victim->typeId());
+            if (stats != nullptr) {
+                const Scalar resistance = enemyType ? enemyType->resistanceTo(stats->damageType) : 0;
+                victim->takeDamage(stats->damageMechanic->computeDamage(stats->damage, resistance));
+            }
+            continue;
+        }
+        p.move();
+        if (!p.expired()) flying.push_back(p);
+    }
+    state.projectiles() = std::move(flying);
 }
 
 void DeathPhase::execute(GameState& state) {

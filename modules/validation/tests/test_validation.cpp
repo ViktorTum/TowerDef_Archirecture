@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <limits>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -85,6 +86,19 @@ TEST_CASE("StructureTypeValidator reports a missing parameter", "[validation]") 
     CHECK(hasCode(StructureTypeValidator().validate(noDamage, ctx), "missingParam", "structures.t.params.damage"));
 }
 
+TEST_CASE("StructureTypeValidator requires projectileSpeed for projectile towers", "[validation]") {
+    const GameProject p = goodProject();
+    const ValidationContext ctx(p, {mech("hitscan_fire"), mech("projectile_fire"), mech("single_target_damage")});
+    const StructureType noSpeed(sid("cannon"), "tower", 10, "physical", mech("projectile_fire"),
+                                mech("single_target_damage"), {{"damage", 5}, {"range", 2}, {"cooldown", 1}});
+    CHECK(hasCode(StructureTypeValidator().validate(noSpeed, ctx), "missingParam",
+                  "structures.cannon.params.projectileSpeed"));
+    CHECK(hasCode(StructureTypeValidator().validate(noSpeed.withParam("projectileSpeed", 0), ctx), "outOfRange",
+                  "structures.cannon.params.projectileSpeed"));
+    CHECK(StructureTypeValidator().validate(noSpeed.withParam("projectileSpeed", 8), ctx).empty());
+    CHECK(StructureTypeValidator().validate(goodTower(), ctx).empty());
+}
+
 TEST_CASE("EnemyTypeValidator checks health, speed and resistances", "[validation]") {
     const GameProject p = goodProject();
     const ValidationContext ctx(p, knownMechanics());
@@ -94,6 +108,30 @@ TEST_CASE("EnemyTypeValidator checks health, speed and resistances", "[validatio
     CHECK(hasCode(d, "outOfRange", "enemies.ghost.speed"));
     CHECK(hasCode(d, "outOfRange", "enemies.ghost.reward"));
     CHECK(hasCode(d, "outOfRange", "enemies.ghost.resistances.fire"));
+}
+
+TEST_CASE("EnemyTypeValidator checks the dodge skill", "[validation]") {
+    const GameProject p = goodProject();
+    const ValidationContext ctx(p, knownMechanics());
+
+    const EnemyType bad(eid("ghost"), 10, 1, 1, {}, DodgeSkill{0, 0.5, -1});
+    const auto d = EnemyTypeValidator().validate(bad, ctx);
+    CHECK(hasCode(d, "outOfRange", "enemies.ghost.dodge.reaction"));
+    CHECK(hasCode(d, "outOfRange", "enemies.ghost.dodge.distance"));
+    CHECK(hasCode(d, "outOfRange", "enemies.ghost.dodge.cooldown"));
+
+    const EnemyType zeroDistance(eid("ghost"), 10, 1, 1, {}, DodgeSkill{1, 0, 1});
+    CHECK(hasCode(EnemyTypeValidator().validate(zeroDistance, ctx), "outOfRange", "enemies.ghost.dodge.distance"));
+
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const EnemyType notANumber(eid("ghost"), 10, 1, 1, {}, DodgeSkill{nan, nan, nan});
+    const auto n = EnemyTypeValidator().validate(notANumber, ctx);
+    CHECK(hasCode(n, "outOfRange", "enemies.ghost.dodge.reaction"));
+    CHECK(hasCode(n, "outOfRange", "enemies.ghost.dodge.distance"));
+    CHECK(hasCode(n, "outOfRange", "enemies.ghost.dodge.cooldown"));
+
+    const EnemyType good(eid("ghost"), 10, 1, 1, {}, DodgeSkill{1.2, 0.45, 1.0});
+    CHECK(EnemyTypeValidator().validate(good, ctx).empty());
 }
 
 TEST_CASE("LevelValidator checks the road", "[validation]") {

@@ -67,6 +67,33 @@ TEST_CASE("a project survives a round trip through JSON", "[persistence]") {
     CHECK(level.value().waves[0].enemyId.str() == "grunt");
 }
 
+TEST_CASE("an enemy dodge skill survives a round trip and is optional", "[persistence]") {
+    GameProject original = sampleProject();
+    original.addEnemy(EnemyType(eid("scout"), 20, 1.5, 8, {}, DodgeSkill{1.2, 0.4, 1.0}));
+    const auto back = ProjectSerializer::parse(ProjectSerializer::toJson(original));
+    REQUIRE(back.isOk());
+
+    const auto scout = back.value().findEnemy(eid("scout"));
+    REQUIRE(scout.isOk());
+    REQUIRE(scout.value().dodge().has_value());
+    CHECK(scout.value().dodge()->reactionRadius == 1.2);
+    CHECK(scout.value().dodge()->sidestep == 0.4);
+    CHECK(scout.value().dodge()->cooldownSeconds == 1.0);
+
+    const auto grunt = back.value().findEnemy(eid("grunt"));
+    REQUIRE(grunt.isOk());
+    CHECK_FALSE(grunt.value().dodge().has_value());
+    CHECK(ProjectSerializer::toJson(sampleProject()).find("dodge") == std::string::npos);
+}
+
+TEST_CASE("parse names a bad dodge field", "[persistence]") {
+    const auto r = ProjectSerializer::parse(
+        R"({"name":"x","structures":[],"enemies":[{"id":"g","maxHealth":1,"speed":1,"reward":1,"resistances":{},"dodge":{"reaction":"x","distance":0.3,"cooldown":1}}],"levels":[]})");
+    REQUIRE_FALSE(r.isOk());
+    CHECK(r.error().code() == "invalidProject");
+    CHECK(r.error().fieldPath() == "enemies[0].dodge.reaction");
+}
+
 TEST_CASE("writing the same project twice gives the same text", "[persistence]") {
     CHECK(ProjectSerializer::toJson(sampleProject()) == ProjectSerializer::toJson(sampleProject()));
 }

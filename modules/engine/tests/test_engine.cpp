@@ -1,6 +1,12 @@
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
+#include <map>
+#include <optional>
+
 #include "td/commands/BuildCommand.h"
+#include "td/engine/Phases.h"
 #include "td/engine/SimulationEngine.h"
 
 using namespace td::engine;
@@ -9,7 +15,10 @@ using td::commands::BuildCommand;
 using td::core::HexCoord;
 using td::core::MechanicId;
 using td::mechanics::MechanicRegistry;
+using td::state::Enemy;
+using td::state::GameState;
 using td::state::Outcome;
+using td::state::Projectile;
 
 namespace {
 
@@ -28,14 +37,19 @@ struct Setup {
     int lives = 2;
     int count = 3;
     std::string damageMechanic = "single_target_damage";
+    std::string fireMechanic = "hitscan_fire";
+    double projectileSpeed = 8;
+    std::optional<DodgeSkill> dodge;
 };
 
 GameProject makeProject(const Setup& s = {}) {
     GameProject p("test");
-    p.addStructure(StructureType(sid("arrow_tower"), "tower", 50, "physical", mech("hitscan_fire"),
-                                 mech(s.damageMechanic.c_str()),
-                                 {{"damage", 10}, {"range", s.towerRange}, {"cooldown", s.towerCooldown}}));
-    p.addEnemy(EnemyType(eid("grunt"), s.enemyHealth, s.enemySpeed, 5, {{"physical", s.resistance}}));
+    std::map<std::string, td::core::Scalar> params{
+        {"damage", 10}, {"range", s.towerRange}, {"cooldown", s.towerCooldown}};
+    if (s.fireMechanic == "projectile_fire") params["projectileSpeed"] = s.projectileSpeed;
+    p.addStructure(StructureType(sid("arrow_tower"), "tower", 50, "physical", mech(s.fireMechanic.c_str()),
+                                 mech(s.damageMechanic.c_str()), params));
+    p.addEnemy(EnemyType(eid("grunt"), s.enemyHealth, s.enemySpeed, 5, {{"physical", s.resistance}}, s.dodge));
     LevelDefinition l(lid("level_1"), "First");
     l.width = 6;
     l.height = 3;
@@ -55,6 +69,24 @@ std::shared_ptr<SimulationEngine> makeEngine(const Setup& s = {}) {
 
 void build(SimulationEngine& e, int q, int r) {
     e.submit(std::make_shared<BuildCommand>(sid("arrow_tower"), HexCoord(q, r)));
+}
+
+Setup archers() {
+    Setup s;
+    s.fireMechanic = "projectile_fire";
+    return s;
+}
+
+bool hasProjectile(const GameState& state, int id) {
+    for (const Projectile& p : state.projectiles())
+        if (p.id() == id) return true;
+    return false;
+}
+
+const Enemy* findEnemy(const GameState& state, int id) {
+    for (const Enemy& e : state.enemies())
+        if (e.id() == id) return &e;
+    return nullptr;
 }
 
 int runUntilFinished(SimulationEngine& e, int limit = 5000) {
@@ -223,4 +255,186 @@ TEST_CASE("the same commands give exactly the same game", "[engine]") {
     };
     CHECK(play(5) == play(5));
     CHECK(play(5) != play(6));
+}
+
+TEST_CASE("a projectile flies before it hits", "[engine]") {
+    Setup s = archers();
+    s.enemyHealth = 1000;
+    const auto e = makeEngine(s);
+    build(*e, 2, 1);
+    e->step();
+    CHECK(e->getState().enemies()[0].health() == 1000);
+    REQUIRE(e->getState().projectiles().size() == 1);
+    CHECK(e->getState().structures()[0].facing() != 0);
+    const int shot = e->getState().projectiles()[0].id();
+    for (int i = 0; i < 30 && hasProjectile(e->getState(), shot); ++i) e->step();
+    CHECK_FALSE(hasProjectile(e->getState(), shot));
+    CHECK(e->getState().enemies()[0].health() == 990);
+}
+
+TEST_CASE("an enemy without dodge is always hit", "[engine]") {
+    Setup s = archers();
+    s.enemyHealth = 1000;
+    const auto e = makeEngine(s);
+    build(*e, 2, 1);
+    std::map<int, int> targets;
+    int shots = 0;
+    int hits = 0;
+    for (int i = 0; i < 200 && !e->isFinished(); ++i) {
+        const GameState before = e->getState().clone();
+        e->step();
+        const GameState& after = e->getState();
+        for (const Projectile& p : after.projectiles())
+            if (targets.emplace(p.id(), p.targetId()).second) ++shots;
+        for (const Projectile& p : before.projectiles()) {
+            if (hasProjectile(after, p.id())) continue;
+            const Enemy* was = findEnemy(before, p.targetId());
+            const Enemy* now = findEnemy(after, p.targetId());
+            if (now == nullptr) continue;
+            CHECK(now->health() < was->health());
+            ++hits;
+        }
+    }
+    CHECK(shots > 5);
+    CHECK(hits > 5);
+}
+
+TEST_CASE("a dodging enemy makes the projectile miss", "[engine]") {
+    Setup s = archers();
+    s.enemyHealth = 1000;
+    s.dodge = DodgeSkill{1.5, 0.4, 2.0};
+    const auto e = makeEngine(s);
+    build(*e, 2, 1);
+    e->step();
+    REQUIRE(e->getState().projectiles().size() == 1);
+    const int shot = e->getState().projectiles()[0].id();
+    const int target = e->getState().projectiles()[0].targetId();
+    bool stepped = false;
+    for (int i = 0; i < 40 && hasProjectile(e->getState(), shot); ++i) {
+        e->step();
+        const Enemy* enemy = findEnemy(e->getState(), target);
+        REQUIRE(enemy != nullptr);
+        if (enemy->sideOffset() != 0) stepped = true;
+    }
+    CHECK_FALSE(hasProjectile(e->getState(), shot));
+    CHECK(stepped);
+    CHECK(findEnemy(e->getState(), target)->health() == 1000);
+}
+
+TEST_CASE("after a dodge the enemy is open until the cooldown ends", "[engine]") {
+    Setup s = archers();
+    s.enemyHealth = 1000;
+    s.dodge = DodgeSkill{1.5, 0.4, 5.0};
+    const auto e = makeEngine(s);
+    build(*e, 2, 1);
+    e->step();
+    REQUIRE(e->getState().projectiles().size() == 1);
+    const int shot = e->getState().projectiles()[0].id();
+    const int target = e->getState().projectiles()[0].targetId();
+    bool missed = false;
+    bool hit = false;
+    int dodges = 0;
+    int cooldown = 0;
+    for (int i = 0; i < 100 && !e->isFinished(); ++i) {
+        e->step();
+        const Enemy* enemy = findEnemy(e->getState(), target);
+        if (enemy == nullptr) break;
+        if (enemy->dodgeCooldown() > cooldown) ++dodges;
+        cooldown = enemy->dodgeCooldown();
+        if (!missed && !hasProjectile(e->getState(), shot) && enemy->health() == 1000) missed = true;
+        if (enemy->health() < 1000) hit = true;
+    }
+    CHECK(missed);
+    CHECK(hit);
+    CHECK(dodges == 1);
+}
+
+TEST_CASE("the sniper bullet cannot be dodged", "[engine]") {
+    Setup s = archers();
+    s.enemyHealth = 1000;
+    s.projectileSpeed = 30;
+    s.dodge = DodgeSkill{1.5, 0.4, 0.5};
+    const auto e = makeEngine(s);
+    build(*e, 2, 1);
+    e->step();
+    REQUIRE(e->getState().projectiles().size() == 1);
+    const int shot = e->getState().projectiles()[0].id();
+    const int target = e->getState().projectiles()[0].targetId();
+    for (int i = 0; i < 20 && hasProjectile(e->getState(), shot); ++i) e->step();
+    CHECK_FALSE(hasProjectile(e->getState(), shot));
+    CHECK(findEnemy(e->getState(), target)->health() == 990);
+}
+
+TEST_CASE("two runs with the same commands give the same hash", "[engine]") {
+    Setup s = archers();
+    s.dodge = DodgeSkill{1.5, 0.4, 1.0};
+    auto play = [&s]() {
+        const auto e = makeEngine(s);
+        for (int i = 0; i < 300 && !e->isFinished(); ++i) {
+            if (i == 3) build(*e, 2, 1);
+            if (i == 40) build(*e, 4, 1);
+            e->step();
+        }
+        return e->getState().hash();
+    };
+    CHECK(play() == play());
+}
+
+TEST_CASE("a projectile whose target died flies on and expires", "[engine]") {
+    Setup s = archers();
+    s.enemyHealth = 10;
+    s.count = 2;
+    s.enemySpeed = 0.5;
+    const auto e = makeEngine(s);
+    build(*e, 1, 1);
+    build(*e, 2, 1);
+    e->step();
+    REQUIRE(e->getState().projectiles().size() == 2);
+    const int first = e->getState().enemies()[0].id();
+    for (int i = 0; i < 30 && findEnemy(e->getState(), first) != nullptr; ++i) e->step();
+    REQUIRE(findEnemy(e->getState(), first) == nullptr);
+    CHECK(e->getState().coins() == 100 - 100 + 5);
+    CHECK(e->getState().projectiles().size() == 1);
+    for (int i = 0; i < 30 && !e->getState().projectiles().empty(); ++i) e->step();
+    CHECK(e->getState().projectiles().empty());
+    CHECK(e->getState().coins() == 100 - 100 + 5);
+}
+
+TEST_CASE("two lethal hits in one tick pay the reward once", "[engine]") {
+    Setup s = archers();
+    s.enemyHealth = 10;
+    const auto config = EngineConfig::create(makeProject(s), lid("level_1"), MechanicRegistry::withBuiltIns(), 0.05);
+    REQUIRE(config.isOk());
+    GameState state(lid("level_1"), 0, 2, 1);
+    state.enemies().emplace_back(state.allocateEntityId(), eid("grunt"), 10, config.value()->route());
+    const int enemy = state.enemies()[0].id();
+    const td::core::Vec2 at = state.enemies()[0].position();
+    state.projectiles().emplace_back(state.allocateEntityId(), 0, enemy, sid("arrow_tower"),
+                                     at + td::core::Vec2(-0.2, 0), td::core::Vec2(0.4, 0), 5);
+    state.projectiles().emplace_back(state.allocateEntityId(), 0, enemy, sid("arrow_tower"),
+                                     at + td::core::Vec2(0.2, 0), td::core::Vec2(-0.4, 0), 5);
+    ProjectilePhase(config.value()).execute(state);
+    DeathPhase(config.value()).execute(state);
+    CHECK(state.coins() == 5);
+    CHECK(state.enemies().empty());
+    CHECK(state.projectiles().size() == 1);
+}
+
+TEST_CASE("the engine config turns projectile speed and dodge into ticks", "[engine]") {
+    Setup s = archers();
+    s.dodge = DodgeSkill{1.2, 0.4, 1.0};
+    const MechanicRegistry mechanics = MechanicRegistry::withBuiltIns();
+    const auto archer = EngineConfig::create(makeProject(s), lid("level_1"), mechanics, 0.05);
+    REQUIRE(archer.isOk());
+    CHECK(archer.value()->towerStats(sid("arrow_tower"))->projectileSpeed == Catch::Approx(0.4));
+    const DodgeStats* dodge = archer.value()->dodgeStats(eid("grunt"));
+    REQUIRE(dodge != nullptr);
+    CHECK(dodge->reaction == Catch::Approx(1.2));
+    CHECK(dodge->sidestep == Catch::Approx(0.4));
+    CHECK(dodge->cooldownTicks == 20);
+
+    const auto plain = EngineConfig::create(makeProject(), lid("level_1"), mechanics, 0.05);
+    REQUIRE(plain.isOk());
+    CHECK(plain.value()->towerStats(sid("arrow_tower"))->projectileSpeed == 0);
+    CHECK(plain.value()->dodgeStats(eid("grunt")) == nullptr);
 }

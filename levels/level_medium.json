@@ -88,19 +88,22 @@
       "cost": 50,
       "range": 2.2,
       "damage": 10,
-      "interval": 0.5
+      "interval": 0.5,
+      "projectileSpeed": 8
     },
     "cannon": {
       "cost": 90,
       "range": 2.6,
       "damage": 35,
-      "interval": 1.5
+      "interval": 1.5,
+      "projectileSpeed": 4
     },
     "sniper": {
       "cost": 120,
       "range": 4.5,
       "damage": 60,
-      "interval": 2.0
+      "interval": 2.0,
+      "projectileSpeed": 30
     }
   },
   "enemies": {
@@ -112,12 +115,22 @@
     "runner": {
       "health": 18,
       "speed": 2.4,
-      "reward": 10
+      "reward": 10,
+      "dodge": {
+        "reaction": 1.6,
+        "distance": 0.4,
+        "cooldown": 1.2
+      }
     },
     "brute": {
       "health": 160,
       "speed": 0.7,
-      "reward": 40
+      "reward": 40,
+      "dodge": {
+        "reaction": 1.2,
+        "distance": 0.45,
+        "cooldown": 3.0
+      }
     }
   },
   "waves": [
