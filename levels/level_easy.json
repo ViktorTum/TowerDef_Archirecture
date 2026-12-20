@@ -56,13 +56,15 @@
       "cost": 40,
       "range": 2.4,
       "damage": 12,
-      "interval": 0.5
+      "interval": 0.5,
+      "projectileSpeed": 8
     },
     "cannon": {
       "cost": 80,
       "range": 2.6,
       "damage": 35,
-      "interval": 1.5
+      "interval": 1.5,
+      "projectileSpeed": 4
     }
   },
   "enemies": {
