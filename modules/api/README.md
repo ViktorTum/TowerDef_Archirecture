@@ -1,13 +1,9 @@
-# M. Public API and Godot Integration
+# M. api
 
-| | |
-|---|---|
-| Namespace | `td::api` (the Godot wrapper lives in `godot/`) |
-| Depends on | `td::core` now; later the real engine |
-| Status | **skeleton**: loads and checks a level, the rest is placeholders |
+Вход для клиента.
 
-`GameSession` is the one entry point a client uses. `Dto.h` holds the plain data that
-crosses the boundary (the level description, the placeholder snapshot).
+Namespace: `td::api`. Зависит от: J, C.
 
-`src/GameSession.cpp` only validates a level. Replacing it with the real engine changes
-only that file. See `docs/EXE_PIPELINE.md`.
+EngineApi (то же на C++ типах) и GameSession (то же на простых данных, его вызывает Godot): загрузить уровень, построить башню, пройти время, получить снимок. Обёртка для Godot лежит в godot/src (класс TdGame).
+
+Тесты в `tests/`, запуск: `ctest --test-dir build`.

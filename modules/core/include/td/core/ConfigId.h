@@ -9,10 +9,6 @@
 
 namespace td::core {
 
-// The name of a configuration entity ("fire_tower", "goblin", "level_1").
-// Tag is an empty marker type: ConfigId<TowerTag> and ConfigId<EnemyTag> are
-// different types, so mixing them up is a compile error, not a runtime bug.
-// The only way to get one is tryParse, so an invalid id cannot exist.
 template <class Tag>
 class ConfigId {
 public:
@@ -41,13 +37,10 @@ private:
     std::string value_;
 };
 
-// The id of a mechanic: used by definitions (B) and by the mechanics block (E).
-// Other domain ids (TowerTypeId, EnemyTypeId, ...) are declared next to their
-// types in td::defs, each with its own tag.
 struct MechanicTag {};
 using MechanicId = ConfigId<MechanicTag>;
 
-}  // namespace td::core
+}
 
 namespace std {
 template <class Tag>
@@ -56,4 +49,4 @@ struct hash<td::core::ConfigId<Tag>> {
         return std::hash<std::string>{}(id.str());
     }
 };
-}  // namespace std
+}

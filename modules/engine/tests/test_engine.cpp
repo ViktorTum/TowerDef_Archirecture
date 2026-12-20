@@ -20,10 +20,10 @@ LevelId lid(const char* s) { return LevelId::tryParse(s).value(); }
 
 struct Setup {
     double enemyHealth = 30;
-    double enemySpeed = 2;  // tiles per second: 0.1 tile per tick, the road of 6 cells takes ~50 ticks
+    double enemySpeed = 2;
     double resistance = 0;
     double towerRange = 3;
-    double towerCooldown = 0.5;  // 10 ticks
+    double towerCooldown = 0.5;
     int startCoins = 100;
     int lives = 2;
     int count = 3;
@@ -42,7 +42,7 @@ GameProject makeProject(const Setup& s = {}) {
     for (int q = 0; q < 6; ++q) l.road.emplace_back(q, 0);
     l.startCoins = s.startCoins;
     l.lives = s.lives;
-    l.waves.emplace_back(0.0, eid("grunt"), s.count, 1.0);  // one enemy per second
+    l.waves.emplace_back(0.0, eid("grunt"), s.count, 1.0);
     p.addLevel(l);
     return p;
 }
@@ -66,7 +66,7 @@ int runUntilFinished(SimulationEngine& e, int limit = 5000) {
     return steps;
 }
 
-}  // namespace
+}
 
 TEST_CASE("the engine starts a level from the project", "[engine]") {
     const auto e = makeEngine();
@@ -123,7 +123,7 @@ TEST_CASE("enemies appear on schedule", "[engine]") {
     const auto e = makeEngine();
     e->step();
     CHECK(e->getState().enemies().size() == 1);
-    for (int i = 0; i < 19; ++i) e->step();       // 20 steps: the second enemy is due at tick 20
+    for (int i = 0; i < 19; ++i) e->step();
     CHECK(e->getState().enemies().size() == 1);
     e->step();
     CHECK(e->getState().enemies().size() == 2);
@@ -157,9 +157,9 @@ TEST_CASE("a tower shoots, then waits for its cooldown", "[engine]") {
     build(*e, 2, 1);
     e->step();
     CHECK(e->getState().enemies()[0].health() == 990);
-    for (int i = 0; i < 9; ++i) e->step();   // 10 steps in total
+    for (int i = 0; i < 9; ++i) e->step();
     CHECK(e->getState().enemies()[0].health() == 990);
-    e->step();                               // the 11th step: the second shot
+    e->step();
     CHECK(e->getState().enemies()[0].health() == 980);
 }
 
@@ -169,7 +169,7 @@ TEST_CASE("a tower does not shoot at an enemy out of range", "[engine]") {
     s.enemySpeed = 0.1;
     s.towerRange = 0.5;
     const auto e = makeEngine(s);
-    build(*e, 5, 2);                          // far from the first cell
+    build(*e, 5, 2);
     for (int i = 0; i < 30; ++i) e->step();
     CHECK(e->getState().enemies()[0].health() == 1000);
 }

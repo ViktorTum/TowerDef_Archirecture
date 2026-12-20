@@ -18,7 +18,12 @@ public:
 
     LevelInfo levelInfo() const;
 
+    std::string build(const std::string& structureId, int q, int r);
+
+    void update(double deltaSeconds);
+
     void tick();
+
     Snapshot snapshot() const;
 
 private:
@@ -26,4 +31,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace td::api
+}

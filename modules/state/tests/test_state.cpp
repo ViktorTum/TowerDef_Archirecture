@@ -21,7 +21,7 @@ std::vector<HexCoord> road() { return {HexCoord(0, 0), HexCoord(1, 0), HexCoord(
 
 bool near(double a, double b) { return std::abs(a - b) < 1e-9; }
 
-}  // namespace
+}
 
 TEST_CASE("Enemy starts at the first cell with full health", "[state]") {
     const Enemy e(1, eid("grunt"), 30, road());

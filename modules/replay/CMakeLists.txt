@@ -1,0 +1,10 @@
+td_add_module(replay
+    SOURCES
+        src/ReplayRecord.cpp
+        src/ReplayRecorder.cpp
+        src/ReplayPlayer.cpp
+    DEPENDS
+        td::campaign
+    TESTS
+        tests/test_replay.cpp
+)

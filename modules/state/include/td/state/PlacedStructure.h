@@ -4,8 +4,6 @@
 
 namespace td::state {
 
-// A tower that the player has built: what it is, where it stands and how many
-// ticks it still has to wait before the next shot.
 class PlacedStructure {
 public:
     PlacedStructure(int id, td::defs::StructureId typeId, td::core::HexCoord cell)
@@ -24,4 +22,4 @@ private:
     int cooldownTicksLeft_;
 };
 
-}  // namespace td::state
+}

@@ -65,7 +65,7 @@ private:
     std::uint64_t hash_ = 14695981039346656037ull;
 };
 
-}  // namespace
+}
 
 std::uint64_t GameState::hash() const {
     Fnv h;
@@ -94,4 +94,4 @@ std::uint64_t GameState::hash() const {
     return h.value();
 }
 
-}  // namespace td::state
+}

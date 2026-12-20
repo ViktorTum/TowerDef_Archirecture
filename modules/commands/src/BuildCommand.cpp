@@ -11,7 +11,7 @@ namespace {
 Result<void> fail(const char* code, std::string message) {
     return Result<void>::failure(Diagnostic::error(code, "build", std::move(message)));
 }
-}  // namespace
+}
 
 Result<void> BuildCommand::execute(td::state::GameState& state, const td::defs::GameProject& project) const {
     if (state.outcome() != td::state::Outcome::Running) return fail("levelFinished", "the level is over");
@@ -32,4 +32,4 @@ Result<void> BuildCommand::execute(td::state::GameState& state, const td::defs::
     return Result<void>::success();
 }
 
-}  // namespace td::commands
+}

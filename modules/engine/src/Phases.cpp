@@ -15,7 +15,7 @@ void WaveSpawnPhase::execute(GameState& state) {
     const std::int64_t now = state.getTick().value();
     for (std::size_t group = 0; group < waves.size(); ++group) {
         const auto* type = config_->project().enemies().find(waves[group].enemyId);
-        if (type == nullptr) continue;  // cannot happen after validation
+        if (type == nullptr) continue;
         while (state.spawnedInGroup(group) < waves[group].count &&
                config_->spawnTick(group, state.spawnedInGroup(group)) <= now) {
             state.enemies().emplace_back(state.allocateEntityId(), type->id(), type->maxHealth(),
@@ -83,4 +83,4 @@ void EndConditionPhase::execute(GameState& state) {
     if (spawned >= config_->totalEnemies() && state.enemies().empty()) state.setOutcome(Outcome::Won);
 }
 
-}  // namespace td::engine
+}

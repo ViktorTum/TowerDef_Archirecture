@@ -6,8 +6,6 @@
 
 namespace td::core {
 
-// Validators add every problem they find, so a developer sees all of them in
-// one pass instead of fixing them one at a time.
 class DiagnosticList {
 public:
     void add(Diagnostic d);
@@ -27,4 +25,4 @@ private:
     std::vector<Diagnostic> items_;
 };
 
-}  // namespace td::core
+}

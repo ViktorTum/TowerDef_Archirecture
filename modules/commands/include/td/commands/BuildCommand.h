@@ -5,13 +5,6 @@
 
 namespace td::commands {
 
-// Build a structure on a cell. It fails (and changes nothing) when:
-//   levelFinished    the level is already won or lost
-//   unknownLevel / unknownStructure   the ids are not in the project
-//   outsideMap       the cell is not on the map
-//   onRoad           towers cannot stand on the road
-//   occupied         there is already a structure
-//   notEnoughCoins   the player cannot pay
 class BuildCommand : public Command {
 public:
     BuildCommand(td::defs::StructureId structureId, td::core::HexCoord cell)
@@ -29,4 +22,4 @@ private:
     td::core::HexCoord cell_;
 };
 
-}  // namespace td::commands
+}

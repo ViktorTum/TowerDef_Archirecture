@@ -13,4 +13,4 @@ RenderSnapshot RenderSnapshot::from(const GameState& state) {
     return s;
 }
 
-}  // namespace td::state
+}

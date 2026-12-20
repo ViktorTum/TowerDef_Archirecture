@@ -30,4 +30,4 @@ Scalar FixedTimeStep::ticksToSeconds(Tick ticks) const {
     return static_cast<Scalar>(ticks.value()) * dtSeconds_;
 }
 
-}  // namespace td::core
+}

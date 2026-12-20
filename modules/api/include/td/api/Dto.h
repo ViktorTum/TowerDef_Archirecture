@@ -28,6 +28,7 @@ struct WaveDef {
     std::string enemy;
     int count = 0;
     double interval = 0;
+    double startAt = 0;
 };
 
 struct LevelConfig {
@@ -49,10 +50,40 @@ struct LevelInfo {
     int structures = 0;
     int enemies = 0;
     int waves = 0;
+    int startCoins = 0;
+    int goalHealth = 0;
+    std::vector<CellView> mapCells;
+    std::vector<CellView> road;
+    std::vector<StructureDef> structureDefs;
+};
+
+struct EnemyView {
+    int id = 0;
+    std::string type;
+    double x = 0;
+    double y = 0;
+    double health = 0;
+    double maxHealth = 0;
+};
+
+struct StructureView {
+    int id = 0;
+    std::string type;
+    int q = 0;
+    int r = 0;
+    double x = 0;
+    double y = 0;
 };
 
 struct Snapshot {
     long long tick = 0;
+    int coins = 0;
+    int lives = 0;
+    std::string outcome = "running";
+    std::vector<EnemyView> enemies;
+    std::vector<StructureView> structures;
+
+    std::vector<std::string> messages;
 };
 
-}  // namespace td::api
+}

@@ -1,18 +1,9 @@
-# D. Persistence
+# D. persistence
 
-| | |
-|---|---|
-| Namespace | `td::persistence` |
-| Classes (per diagram) | 29 |
-| Depends on | B `td::defs` |
-| Status | **done** |
+Чтение и запись проекта в JSON.
 
+Namespace: `td::persistence`. Зависит от: B.
 
-Dependency rule: this module may use only the modules it depends on (and, through them, everything below).
-See `docs/ARCHITECTURE.md`.
+IFileSystem (LocalFileSystem и InMemoryFileSystem для тестов), ProjectSerializer, ProjectRepository.
 
-## What is implemented
-
-IFileSystem (LocalFileSystem, InMemoryFileSystem), ProjectSerializer (JSON, uses nlohmann/json), ProjectRepository.
-
-Tests: `tests/`, run with `ctest --test-dir build`.
+Тесты в `tests/`, запуск: `ctest --test-dir build`.

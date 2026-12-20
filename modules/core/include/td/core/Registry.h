@@ -8,11 +8,6 @@
 
 namespace td::core {
 
-// Values by unique key, walked in a stable order. The base "dictionary with
-// rules" for every registry in the system. std::map (ordered by key) is used
-// instead of unordered_map because iteration order affects the simulation and
-// serialisation, and it must be the same on every machine.
-// Requirement on TId: operator< (ConfigId and HexCoord qualify).
 template <class TId, class TValue>
 class Registry {
 public:
@@ -60,4 +55,4 @@ private:
     Container items_;
 };
 
-}  // namespace td::core
+}

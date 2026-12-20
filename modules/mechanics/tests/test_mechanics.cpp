@@ -9,7 +9,7 @@ using td::core::MechanicId;
 
 namespace {
 MechanicId mech(const char* s) { return MechanicId::tryParse(s).value(); }
-}  // namespace
+}
 
 TEST_CASE("SingleTargetDamage applies resistance", "[mechanics]") {
     const SingleTargetDamage d;
@@ -70,7 +70,7 @@ public:
     std::string getKind() const override { return "damage"; }
     td::core::Scalar computeDamage(td::core::Scalar base, td::core::Scalar) const override { return base * 2; }
 };
-}  // namespace
+}
 
 TEST_CASE("a new mechanic can be added without touching the engine", "[mechanics]") {
     MechanicRegistry r = MechanicRegistry::withBuiltIns();

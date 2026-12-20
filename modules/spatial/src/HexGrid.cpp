@@ -17,4 +17,4 @@ std::vector<td::core::HexCoord> HexGrid::neighborsInGrid(td::core::HexCoord cell
     return out;
 }
 
-}  // namespace td::spatial
+}

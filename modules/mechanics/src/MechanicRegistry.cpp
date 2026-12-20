@@ -45,4 +45,4 @@ std::set<td::core::MechanicId> MechanicRegistry::ids() const {
     return out;
 }
 
-}  // namespace td::mechanics
+}

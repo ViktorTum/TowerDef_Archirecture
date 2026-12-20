@@ -1,0 +1,12 @@
+td_add_module(editor
+    SOURCES
+        src/ProjectWorkspace.cpp
+        src/StructureTypeEditor.cpp
+        src/TestSession.cpp
+    DEPENDS
+        td::campaign
+        td::persistence
+        td::validation
+    TESTS
+        tests/test_editor.cpp
+)

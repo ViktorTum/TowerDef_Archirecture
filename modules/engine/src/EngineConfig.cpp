@@ -12,7 +12,7 @@ using td::core::Result;
 namespace {
 using Ptr = std::shared_ptr<const EngineConfig>;
 Result<Ptr> fail(Diagnostic d) { return Result<Ptr>::failure(std::move(d)); }
-}  // namespace
+}
 
 Result<Ptr> EngineConfig::create(const td::defs::GameProject& project, const td::defs::LevelId& levelId,
                                  const td::mechanics::MechanicRegistry& mechanics,
@@ -78,4 +78,4 @@ const TowerStats* EngineConfig::towerStats(const td::defs::StructureId& id) cons
     return it == towers_.end() ? nullptr : &it->second;
 }
 
-}  // namespace td::engine
+}

@@ -6,8 +6,6 @@
 
 namespace td::state {
 
-// A frozen copy of what a client needs to draw one frame. The client never
-// touches the live GameState, so it cannot change the game by accident.
 class RenderSnapshot {
 public:
     static RenderSnapshot from(const GameState& state);
@@ -30,4 +28,4 @@ private:
     std::vector<PlacedStructure> structures_;
 };
 
-}  // namespace td::state
+}

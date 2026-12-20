@@ -38,7 +38,7 @@ GameState freshState() { return GameState(lid("level_1"), 120, 5, 1); }
 
 std::string codeOf(const td::core::Result<void>& r) { return r.isOk() ? "" : r.error().code(); }
 
-}  // namespace
+}
 
 TEST_CASE("BuildCommand places a tower and takes the money", "[commands]") {
     const GameProject p = project();
@@ -89,7 +89,7 @@ TEST_CASE("CommandProcessor runs commands in the order they were sent", "[comman
     CommandProcessor proc;
     proc.submit(std::make_shared<BuildCommand>(sid("arrow_tower"), HexCoord(2, 1)));
     proc.submit(std::make_shared<BuildCommand>(sid("arrow_tower"), HexCoord(3, 1)));
-    proc.submit(std::make_shared<BuildCommand>(sid("arrow_tower"), HexCoord(4, 1)));  // no money left for the third
+    proc.submit(std::make_shared<BuildCommand>(sid("arrow_tower"), HexCoord(4, 1)));
     CHECK(proc.pendingCount() == 3);
 
     const auto rejected = proc.processTick(s, p);
@@ -104,7 +104,7 @@ TEST_CASE("CommandProcessor ignores null and keeps going after a rejected comman
     GameState s = freshState();
     CommandProcessor proc;
     proc.submit(nullptr);
-    proc.submit(std::make_shared<BuildCommand>(sid("arrow_tower"), HexCoord(1, 0)));  // road: rejected
+    proc.submit(std::make_shared<BuildCommand>(sid("arrow_tower"), HexCoord(1, 0)));
     proc.submit(std::make_shared<BuildCommand>(sid("arrow_tower"), HexCoord(2, 1)));
     CHECK(proc.pendingCount() == 2);
     const auto rejected = proc.processTick(s, p);

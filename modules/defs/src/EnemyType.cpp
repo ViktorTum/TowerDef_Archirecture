@@ -17,4 +17,4 @@ td::core::Scalar EnemyType::resistanceTo(const std::string& damageType) const {
     return it == resistances_.end() ? 0 : it->second;
 }
 
-}  // namespace td::defs
+}

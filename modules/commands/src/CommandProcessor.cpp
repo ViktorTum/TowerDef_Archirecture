@@ -18,4 +18,4 @@ td::core::DiagnosticList CommandProcessor::processTick(td::state::GameState& sta
     return rejected;
 }
 
-}  // namespace td::commands
+}

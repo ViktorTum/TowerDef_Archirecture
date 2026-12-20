@@ -13,7 +13,6 @@ using namespace td::defs;
 
 namespace {
 
-// Thrown inside parse and turned into a Diagnostic at its boundary.
 struct ParseError {
     std::string path;
     std::string message;
@@ -67,9 +66,6 @@ Id parseId(const std::string& text, const std::string& path) {
     return r.value();
 }
 
-// Fields are read one statement at a time: the order in which a call's
-// arguments are evaluated is not defined, and the first missing field must be
-// the one that is reported.
 StructureType readStructure(const json& j, const std::string& path) {
     StructureId id = parseId<StructureId>(getString(j, "id", path), path + ".id");
     std::string kind = getString(j, "kind", path);
@@ -126,7 +122,7 @@ void check(const Result<void>& r) {
     if (!r.isOk()) throw ParseError{r.error().fieldPath(), r.error().message()};
 }
 
-}  // namespace
+}
 
 std::string ProjectSerializer::toJson(const GameProject& project) {
     json root;
@@ -207,4 +203,4 @@ Result<GameProject> ProjectSerializer::parse(const std::string& text) {
     }
 }
 
-}  // namespace td::persistence
+}

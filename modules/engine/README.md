@@ -1,18 +1,9 @@
-# I. Simulation Engine
+# I. engine
 
-| | |
-|---|---|
-| Namespace | `td::engine` |
-| Classes (per diagram) | 35 |
-| Depends on | H `td::commands`, E `td::mechanics`, C `td::validation` |
-| Status | **done** |
+Симуляция.
 
+Namespace: `td::engine`. Зависит от: H, E, C.
 
-Dependency rule: this module may use only the modules it depends on (and, through them, everything below).
-See `docs/ARCHITECTURE.md`.
+SimulationEngine (один фиксированный шаг за вызов), EngineConfig (проверяет проект и готовит данные один раз), фазы шага: появление врагов, движение, башни, смерть, конец уровня. Одни и те же команды на тех же тиках всегда дают одну и ту же игру.
 
-## What is implemented
-
-SimulationEngine (one fixed step per call), EngineConfig (checks the project and prepares everything once), phases: wave spawn, movement, towers, death, end condition. The same commands on the same ticks always give the same game.
-
-Tests: `tests/`, run with `ctest --test-dir build`.
+Тесты в `tests/`, запуск: `ctest --test-dir build`.

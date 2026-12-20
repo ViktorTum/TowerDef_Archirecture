@@ -8,11 +8,9 @@
 
 namespace td::state {
 
-// One enemy on the field. It walks along `route` (a list of cells); `progress`
-// is how many cells it has covered: 2.5 means halfway between route[2] and route[3].
 class Enemy {
 public:
-    // route must not be empty (std::invalid_argument otherwise).
+
     Enemy(int id, td::defs::EnemyId typeId, td::core::Scalar maxHealth,
           std::vector<td::core::HexCoord> route);
 
@@ -23,15 +21,14 @@ public:
     td::core::Scalar progress() const { return progress_; }
     const std::vector<td::core::HexCoord>& route() const { return route_; }
 
-    void takeDamage(td::core::Scalar amount);  // negative amounts are ignored
+    void takeDamage(td::core::Scalar amount);
     bool isDead() const { return health_ <= 0; }
 
-    // Moves along the route by `distance` cells; never past the last cell.
     void advance(td::core::Scalar distance);
     bool reachedGoal() const;
 
-    td::core::HexCoord currentCell() const;  // the cell the enemy is in (rounded down)
-    td::core::Vec2 position() const;         // exact place in the plane
+    td::core::HexCoord currentCell() const;
+    td::core::Vec2 position() const;
 
 private:
     int id_;
@@ -42,4 +39,4 @@ private:
     td::core::Scalar progress_;
 };
 
-}  // namespace td::state
+}

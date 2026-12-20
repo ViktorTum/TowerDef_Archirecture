@@ -15,7 +15,7 @@ namespace {
 fs::path toPath(const std::string& utf8) {
     return fs::u8path(utf8);
 }
-}  // namespace
+}
 
 bool LocalFileSystem::exists(const std::string& path) const {
     std::error_code ec;
@@ -52,7 +52,7 @@ td::core::Result<void> LocalFileSystem::writeText(const std::string& path, const
     }
     fs::rename(temp, target, ec);
     if (ec) {
-        // Some systems refuse to rename over an existing file.
+
         fs::remove(target, ec);
         ec.clear();
         fs::rename(temp, target, ec);
@@ -65,4 +65,4 @@ td::core::Result<void> LocalFileSystem::writeText(const std::string& path, const
     return td::core::Result<void>::success();
 }
 
-}  // namespace td::persistence
+}

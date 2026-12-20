@@ -1,12 +1,9 @@
-# K. Replay
+# K. replay
 
-| | |
-|---|---|
-| Namespace | `td::replay` |
-| Classes (per diagram) | 16 |
-| Depends on | J `td::campaign` |
-| Status | not started |
+Запись и проигрывание партии.
 
+Namespace: `td::replay`. Зависит от: J.
 
-Dependency rule: this module may use only the modules it depends on (and, through them, everything below).
-See `docs/ARCHITECTURE.md`.
+ReplayRecord, ReplayRecorder, ReplayPlayer (шаг, перемотка, проверка, что повтор закончился так же, как игра).
+
+Тесты в `tests/`, запуск: `ctest --test-dir build`.

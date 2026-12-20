@@ -12,7 +12,7 @@ namespace {
 struct TowerTag {};
 struct EnemyTag {};
 MechanicId mech(const char* text) { return MechanicId::tryParse(text).value(); }
-}  // namespace
+}
 
 TEST_CASE("ConfigId accepts [a-z0-9_]+", "[ids]") {
     const auto r = MechanicId::tryParse("fire_tower_2");

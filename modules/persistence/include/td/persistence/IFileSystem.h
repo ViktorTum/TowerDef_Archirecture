@@ -5,8 +5,6 @@
 
 namespace td::persistence {
 
-// The only way the engine touches files. A test can use an in-memory
-// implementation, the real game uses LocalFileSystem.
 class IFileSystem {
 public:
     virtual ~IFileSystem() = default;
@@ -15,4 +13,4 @@ public:
     virtual td::core::Result<void> writeText(const std::string& path, const std::string& text) = 0;
 };
 
-}  // namespace td::persistence
+}

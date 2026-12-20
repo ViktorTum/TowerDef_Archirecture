@@ -29,4 +29,4 @@ DiagnosticList ProjectValidator::validate(const td::defs::GameProject& project,
     return out;
 }
 
-}  // namespace td::validation
+}

@@ -48,4 +48,4 @@ Vec2 Enemy::position() const {
     return from + (to - from) * t;
 }
 
-}  // namespace td::state
+}

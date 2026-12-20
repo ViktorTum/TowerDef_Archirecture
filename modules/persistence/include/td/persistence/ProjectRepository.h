@@ -7,7 +7,6 @@
 
 namespace td::persistence {
 
-// Loads and saves a whole project as one JSON file.
 class ProjectRepository {
 public:
     explicit ProjectRepository(IFileSystem& fs) : fs_(&fs) {}
@@ -19,4 +18,4 @@ private:
     IFileSystem* fs_;
 };
 
-}  // namespace td::persistence
+}

@@ -9,9 +9,6 @@
 
 namespace td::core {
 
-// A value or a Diagnostic. Bad input from a file or a player is an expected
-// situation, so it is returned, not thrown. Exceptions are kept for contract
-// violations: calling value() on a failed Result is a programming error.
 template <class T>
 class Result {
     static_assert(!std::is_same_v<T, Diagnostic>, "Result<Diagnostic> would be ambiguous");
@@ -63,4 +60,4 @@ private:
     std::optional<Diagnostic> error_;
 };
 
-}  // namespace td::core
+}

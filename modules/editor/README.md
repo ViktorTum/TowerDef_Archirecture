@@ -1,12 +1,9 @@
-# L. Dev Tools
+# L. editor
 
-| | |
-|---|---|
-| Namespace | `td::editor` |
-| Classes (per diagram) | 21 |
-| Depends on | K `td::replay` |
-| Status | not started |
+Инструменты разработчика.
 
+Namespace: `td::editor`. Зависит от: J, D, C.
 
-Dependency rule: this module may use only the modules it depends on (and, through them, everything below).
-See `docs/ARCHITECTURE.md`.
+ProjectWorkspace (создать, открыть, сохранить, проверить), StructureTypeEditor (правка черновика башни), TestSession (пробный запуск уровня).
+
+Тесты в `tests/`, запуск: `ctest --test-dir build`.

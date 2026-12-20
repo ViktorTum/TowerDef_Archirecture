@@ -14,12 +14,9 @@ namespace td::state {
 enum class Outcome { Running, Won, Lost };
 std::string toString(Outcome outcome);
 
-// Everything that changes during a level: time, money, lives, enemies and
-// towers. Plain data with a few safe operations; the rules of the game live in
-// the engine, which changes this object tick by tick.
 class GameState {
 public:
-    // waveGroups: how many enemy groups the level has (the engine counts spawned enemies per group).
+
     GameState(td::defs::LevelId levelId, int startCoins, int lives, std::size_t waveGroups);
 
     const td::defs::LevelId& levelId() const { return levelId_; }
@@ -29,7 +26,7 @@ public:
 
     int coins() const { return coins_; }
     void addCoins(int amount) { coins_ += amount; }
-    // Failure (code "notEnoughCoins") leaves the money unchanged.
+
     td::core::Result<void> spendCoins(int amount);
 
     int lives() const { return lives_; }
@@ -52,8 +49,6 @@ public:
 
     GameState clone() const { return *this; }
 
-    // A number that is the same for two states with the same contents. Used to
-    // check that a replay ends in exactly the same place as the original game.
     std::uint64_t hash() const;
 
 private:
@@ -68,4 +63,4 @@ private:
     std::vector<int> spawned_;
 };
 
-}  // namespace td::state
+}

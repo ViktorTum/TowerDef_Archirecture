@@ -5,8 +5,6 @@
 
 namespace td::core {
 
-// Centre + radius: an enemy's collision radius, a projectile's hit radius,
-// the splash radius, a tower's range.
 class Circle {
 public:
     Circle(Vec2 center, Scalar radius) : center_(center), radius_(radius) {
@@ -31,4 +29,4 @@ private:
     Scalar radius_;
 };
 
-}  // namespace td::core
+}

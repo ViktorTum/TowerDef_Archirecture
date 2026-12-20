@@ -27,7 +27,7 @@ void requirePositive(DiagnosticList& out, const td::defs::StructureType& s, cons
                                   std::string("\"") + name + "\" must be at least " + std::to_string(minimum)));
 }
 
-}  // namespace
+}
 
 DiagnosticList StructureTypeValidator::validate(const td::defs::StructureType& s,
                                                 const ValidationContext& ctx) const {
@@ -52,4 +52,4 @@ DiagnosticList StructureTypeValidator::validate(const td::defs::StructureType& s
     return out;
 }
 
-}  // namespace td::validation
+}

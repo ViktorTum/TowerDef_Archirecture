@@ -17,7 +17,12 @@ public:
 
     godot::Array load_level(const godot::Dictionary& level);
     godot::Dictionary get_info() const;
+
+    godot::String build(const godot::String& structure_id, int q, int r);
+
+    void update(double delta);
     void tick();
+
     godot::Dictionary get_snapshot() const;
 
 protected:
@@ -27,4 +32,4 @@ private:
     std::unique_ptr<td::api::GameSession> session_;
 };
 
-}  // namespace td_godot
+}

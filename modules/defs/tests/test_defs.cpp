@@ -19,7 +19,7 @@ StructureType arrowTower() {
                          {{"damage", 10}, {"range", 2.5}, {"cooldown", 0.5}});
 }
 
-}  // namespace
+}
 
 TEST_CASE("StructureType returns its parameters", "[defs]") {
     const StructureType t = arrowTower();
@@ -59,7 +59,7 @@ TEST_CASE("LevelDefinition map is a rectangle of offset rows", "[defs]") {
     CHECK(level.containsCell(HexCoord(0, 0)));
     CHECK(level.containsCell(HexCoord(3, 0)));
     CHECK_FALSE(level.containsCell(HexCoord(4, 0)));
-    CHECK(level.containsCell(HexCoord(-1, 2)));   // row 2 starts at q = -1
+    CHECK(level.containsCell(HexCoord(-1, 2)));
     CHECK_FALSE(level.containsCell(HexCoord(0, 3)));
 }
 

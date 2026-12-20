@@ -14,4 +14,4 @@ td::core::Scalar SingleTargetDamage::computeDamage(td::core::Scalar base,
     return std::max<td::core::Scalar>(0, base) * (1 - r);
 }
 
-}  // namespace td::mechanics
+}
