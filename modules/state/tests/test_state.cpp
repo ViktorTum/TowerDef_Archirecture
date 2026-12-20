@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "td/state/GameState.h"
+#include "td/state/Projectile.h"
 #include "td/state/RenderSnapshot.h"
 
 using namespace td::state;
@@ -144,6 +145,131 @@ TEST_CASE("RenderSnapshot is a frozen copy of the state", "[state]") {
     CHECK(snap.outcome() == Outcome::Running);
     REQUIRE(snap.enemies().size() == 1);
     CHECK(snap.enemies()[0].progress() == 0);
+}
+
+TEST_CASE("Enemy dodges sideways and comes back to the road", "[state]") {
+    Enemy e(1, eid("grunt"), 30, {HexCoord(0, 0), HexCoord(1, 0), HexCoord(2, 0)});
+    CHECK(e.heading() == 0);
+    CHECK(e.canDodge());
+    CHECK_FALSE(e.isDodging());
+
+    e.startDodge(0.4, 10);
+    CHECK(e.isDodging());
+    CHECK_FALSE(e.canDodge());
+
+    e.updateSide(0.15, 0.03);
+    CHECK(near(e.sideOffset(), 0.15));
+    CHECK(near(e.position().x(), 0));
+    CHECK(near(e.position().y(), 0.15));
+
+    e.updateSide(0.15, 0.03);
+    e.updateSide(0.15, 0.03);
+    CHECK(near(e.sideOffset(), 0.4));
+    CHECK_FALSE(e.isDodging());
+
+    e.updateSide(0.15, 0.03);
+    CHECK(near(e.sideOffset(), 0.37));
+    e.updateSide(0.15, 0.03);
+    CHECK(near(e.sideOffset(), 0.34));
+
+    for (int i = 0; i < 20; ++i) e.updateSide(0.15, 0.03);
+    CHECK(e.sideOffset() == 0);
+}
+
+TEST_CASE("Enemy can dodge again only after the cooldown", "[state]") {
+    Enemy e(1, eid("grunt"), 30, road());
+    e.startDodge(-0.3, 10);
+    for (int i = 0; i < 9; ++i) {
+        e.updateSide(0.15, 0.03);
+        CHECK_FALSE(e.canDodge());
+    }
+    e.updateSide(0.15, 0.03);
+    CHECK(e.canDodge());
+    CHECK(e.sideOffset() < 0);
+}
+
+TEST_CASE("Enemy predicts where it will be further along the route", "[state]") {
+    Enemy e(1, eid("grunt"), 30, road());
+    CHECK(near(e.positionAfter(1.5).x(), 1.5));
+    CHECK(near(e.positionAfter(1.5).y(), 0));
+    CHECK(near(e.positionAfter(100).x(), 3));
+    CHECK(near(e.positionAfter(100).y(), 0));
+    CHECK(e.progress() == 0);
+}
+
+TEST_CASE("Enemy heading follows the route segment", "[state]") {
+    Enemy single(1, eid("grunt"), 30, {HexCoord(2, 2)});
+    CHECK(single.heading() == 0);
+    CHECK(std::isfinite(single.position().x()));
+    CHECK(std::isfinite(single.position().y()));
+    single.startDodge(0.3, 5);
+    single.updateSide(0.15, 0.03);
+    CHECK(std::isfinite(single.position().x()));
+    CHECK(std::isfinite(single.position().y()));
+
+    Enemy up(2, eid("grunt"), 30, {HexCoord(0, 0), HexCoord(0, 1)});
+    const double expected = std::atan2(std::sqrt(3.0) / 2, 0.5);
+    CHECK(near(up.heading(), expected));
+    up.advance(100);
+    CHECK(up.reachedGoal());
+    CHECK(near(up.heading(), expected));
+}
+
+TEST_CASE("Projectile flies along its velocity until it runs out of ticks", "[state]") {
+    Projectile p(1, 2, 3, sid("arrow_tower"), {0, 0}, {0.5, 0}, 2);
+    CHECK(p.id() == 1);
+    CHECK(p.towerId() == 2);
+    CHECK(p.targetId() == 3);
+    CHECK(p.towerType() == sid("arrow_tower"));
+    CHECK(p.angle() == 0);
+    CHECK_FALSE(p.expired());
+
+    p.move();
+    CHECK(near(p.position().x(), 0.5));
+    CHECK(near(p.position().y(), 0));
+    CHECK(p.ticksLeft() == 1);
+    CHECK_FALSE(p.expired());
+
+    p.move();
+    CHECK(p.expired());
+}
+
+TEST_CASE("Tower facing starts at zero and can be changed", "[state]") {
+    PlacedStructure s(1, sid("arrow_tower"), HexCoord(0, 0));
+    CHECK(s.facing() == 0);
+    s.setFacing(1.25);
+    CHECK(s.facing() == 1.25);
+}
+
+TEST_CASE("GameState hash sees projectiles, dodges and tower facing", "[state]") {
+    GameState a(lid("level_1"), 100, 5, 1);
+    a.enemies().emplace_back(1, eid("grunt"), 30, road());
+    a.structures().emplace_back(2, sid("arrow_tower"), HexCoord(1, 1));
+    GameState b = a.clone();
+    CHECK(a.hash() == b.hash());
+
+    GameState withShot = a.clone();
+    withShot.projectiles().emplace_back(3, 2, 1, sid("arrow_tower"), td::core::Vec2(0, 0), td::core::Vec2(0.5, 0), 4);
+    CHECK(withShot.hash() != a.hash());
+
+    GameState dodged = a.clone();
+    dodged.enemies()[0].startDodge(0.4, 10);
+    CHECK(dodged.hash() != a.hash());
+
+    GameState turned = a.clone();
+    turned.structures()[0].setFacing(0.5);
+    CHECK(turned.hash() != a.hash());
+}
+
+TEST_CASE("RenderSnapshot copies projectiles", "[state]") {
+    GameState s(lid("level_1"), 100, 5, 0);
+    s.projectiles().emplace_back(3, 2, 1, sid("arrow_tower"), td::core::Vec2(0, 0), td::core::Vec2(0.5, 0), 4);
+    const RenderSnapshot snap = RenderSnapshot::from(s);
+    s.projectiles()[0].move();
+
+    REQUIRE(snap.projectiles().size() == 1);
+    CHECK(snap.projectiles()[0].id() == 3);
+    CHECK(snap.projectiles()[0].ticksLeft() == 4);
 }
 
 TEST_CASE("Outcome has readable names", "[state]") {

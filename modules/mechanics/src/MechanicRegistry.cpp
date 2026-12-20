@@ -2,6 +2,7 @@
 
 #include "td/core/Diagnostic.h"
 #include "td/mechanics/HitscanFire.h"
+#include "td/mechanics/ProjectileFire.h"
 #include "td/mechanics/SingleTargetDamage.h"
 
 namespace td::mechanics {
@@ -11,6 +12,7 @@ using td::core::Diagnostic;
 MechanicRegistry MechanicRegistry::withBuiltIns() {
     MechanicRegistry registry;
     registry.registerMechanic(std::make_shared<HitscanFire>());
+    registry.registerMechanic(std::make_shared<ProjectileFire>());
     registry.registerMechanic(std::make_shared<SingleTargetDamage>());
     return registry;
 }

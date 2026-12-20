@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "td/core/Circle.h"
+#include "td/core/Segment.h"
 #include "td/core/Vec2.h"
 
 using namespace td::core;
@@ -60,4 +61,20 @@ TEST_CASE("Circle needs a finite positive radius", "[geometry]") {
     CHECK_THROWS_AS(Circle(Vec2(), 0), std::invalid_argument);
     CHECK_THROWS_AS(Circle(Vec2(), -1), std::invalid_argument);
     CHECK_THROWS_AS(Circle(Vec2(), std::numeric_limits<Scalar>::infinity()), std::invalid_argument);
+}
+
+TEST_CASE("Segment closest point, distance and circle", "[geometry]") {
+    const Segment s(Vec2(0, 0), Vec2(4, 0));
+    CHECK(s.length() == 4.0);
+    CHECK(s.closestPointTo(Vec2(2, 3)) == Vec2(2, 0));
+    CHECK(s.closestPointTo(Vec2(-1, 1)) == Vec2(0, 0));
+    CHECK(s.closestPointTo(Vec2(9, 1)) == Vec2(4, 0));
+    CHECK(s.projectionOf(Vec2(1, 5)) == 0.25);
+    CHECK(s.distanceTo(Vec2(2, 3)) == 3.0);
+    CHECK(s.intersects(Circle(Vec2(2, 0.5), 0.6)));
+    CHECK_FALSE(s.intersects(Circle(Vec2(2, 1), 0.5)));
+
+    const Segment z(Vec2(1, 1), Vec2(1, 1));
+    CHECK(z.closestPointTo(Vec2(5, 5)) == Vec2(1, 1));
+    CHECK(z.projectionOf(Vec2(5, 5)) == 0.0);
 }

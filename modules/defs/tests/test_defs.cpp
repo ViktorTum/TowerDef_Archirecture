@@ -50,6 +50,17 @@ TEST_CASE("EnemyType resistance defaults to zero", "[defs]") {
     CHECK(e.resistanceTo("physical") == 0);
 }
 
+TEST_CASE("EnemyType has no dodge unless it is given one", "[defs]") {
+    const EnemyType plain(eid("grunt"), 30, 1.0, 5);
+    CHECK_FALSE(plain.dodge().has_value());
+
+    const EnemyType agile(eid("scout"), 20, 1.5, 8, {}, DodgeSkill{1.2, 0.4, 1.0});
+    REQUIRE(agile.dodge().has_value());
+    CHECK(agile.dodge()->reactionRadius == 1.2);
+    CHECK(agile.dodge()->sidestep == 0.4);
+    CHECK(agile.dodge()->cooldownSeconds == 1.0);
+}
+
 TEST_CASE("LevelDefinition map is a rectangle of offset rows", "[defs]") {
     LevelDefinition level(lid("level_1"), "First");
     level.width = 4;

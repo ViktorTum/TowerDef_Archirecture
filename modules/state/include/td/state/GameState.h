@@ -8,6 +8,7 @@
 #include "td/defs/Ids.h"
 #include "td/state/Enemy.h"
 #include "td/state/PlacedStructure.h"
+#include "td/state/Projectile.h"
 
 namespace td::state {
 
@@ -39,6 +40,8 @@ public:
     std::vector<Enemy>& enemies() { return enemies_; }
     const std::vector<PlacedStructure>& structures() const { return structures_; }
     std::vector<PlacedStructure>& structures() { return structures_; }
+    const std::vector<Projectile>& projectiles() const { return projectiles_; }
+    std::vector<Projectile>& projectiles() { return projectiles_; }
 
     int allocateEntityId() { return nextEntityId_++; }
     bool isOccupied(td::core::HexCoord cell) const;
@@ -59,6 +62,7 @@ private:
     Outcome outcome_;
     std::vector<Enemy> enemies_;
     std::vector<PlacedStructure> structures_;
+    std::vector<Projectile> projectiles_;
     int nextEntityId_;
     std::vector<int> spawned_;
 };
