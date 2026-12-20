@@ -12,6 +12,7 @@ public:
     Scalar seconds() const { return dtSeconds_; }
 
     Result<Tick> delayToTicks(Scalar seconds) const;
+
     Result<Tick> intervalToTicks(Scalar seconds) const;
 
     Scalar ticksToSeconds(Tick ticks) const;

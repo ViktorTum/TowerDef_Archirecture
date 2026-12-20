@@ -49,6 +49,7 @@ TEST_CASE("delayToTicks may give zero and rounds up", "[time]") {
 }
 
 TEST_CASE("0.14 s at dt 0.02 is 7 ticks, not 8", "[time]") {
+
     const auto dt = FixedTimeStep::create(0.02).value();
     CHECK(dt.delayToTicks(0.14).value() == Tick(7));
     CHECK(dt.intervalToTicks(0.14).value() == Tick(7));

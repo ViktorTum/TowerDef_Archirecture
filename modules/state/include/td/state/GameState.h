@@ -16,6 +16,7 @@ std::string toString(Outcome outcome);
 
 class GameState {
 public:
+
     GameState(td::defs::LevelId levelId, int startCoins, int lives, std::size_t waveGroups);
 
     const td::defs::LevelId& levelId() const { return levelId_; }
@@ -25,6 +26,7 @@ public:
 
     int coins() const { return coins_; }
     void addCoins(int amount) { coins_ += amount; }
+
     td::core::Result<void> spendCoins(int amount);
 
     int lives() const { return lives_; }

@@ -10,6 +10,7 @@ namespace td::mechanics {
 
 class MechanicRegistry {
 public:
+
     static MechanicRegistry withBuiltIns();
 
     td::core::Result<void> registerMechanic(std::shared_ptr<const IMechanic> mechanic);

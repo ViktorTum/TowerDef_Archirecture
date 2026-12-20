@@ -12,6 +12,7 @@ namespace td::engine {
 
 class SimulationEngine {
 public:
+
     static td::core::Result<std::shared_ptr<SimulationEngine>> create(
         const td::defs::GameProject& project, const td::defs::LevelId& levelId,
         const td::mechanics::MechanicRegistry& mechanics, td::core::Scalar dtSeconds = 0.05);

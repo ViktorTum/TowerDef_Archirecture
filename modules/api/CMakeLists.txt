@@ -1,8 +1,11 @@
 td_add_module(api
     SOURCES
+        src/EngineApi.cpp
         src/GameSession.cpp
     DEPENDS
-        td::core
+        td::campaign
+        td::validation
     TESTS
         tests/test_session.cpp
+        tests/test_engine_api.cpp
 )

@@ -1,11 +1,10 @@
 #include "td/api/GameSession.h"
 
-#include <algorithm>
-#include <cmath>
-#include <set>
-
-#include "td/core/FixedTimeStep.h"
-#include "td/core/HexCoord.h"
+#include "td/api/EngineApi.h"
+#include "td/commands/BuildCommand.h"
+#include "td/core/Diagnostic.h"
+#include "td/spatial/HexLayout.h"
+#include "td/validation/ProjectValidator.h"
 
 namespace td::api {
 
@@ -13,113 +12,152 @@ namespace {
 
 using td::core::HexCoord;
 
-constexpr double kStepSeconds = 0.05;
+constexpr const char* kLevelId = "level_1";
 
-bool positive(double v) { return std::isfinite(v) && v > 0; }
-
-bool validId(const std::string& id) {
-    if (id.empty()) return false;
-    return std::all_of(id.begin(), id.end(), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
-    });
+std::string describe(const td::core::Diagnostic& d) {
+    return d.fieldPath().empty() ? d.message() : d.fieldPath() + ": " + d.message();
 }
 
-std::set<HexCoord> mapCells(int width, int height) {
-    std::set<HexCoord> cells;
-    for (int r = 0; r < height; ++r) {
-        const int qStart = -(r / 2);
-        for (int q = qStart; q < qStart + width; ++q) cells.insert(HexCoord(q, r));
-    }
-    return cells;
-}
+td::defs::GameProject toProject(const LevelConfig& c, std::vector<std::string>& problems) {
+    using namespace td::defs;
+    GameProject project(c.name);
 
-std::vector<std::string> validate(const LevelConfig& c) {
-    std::vector<std::string> out;
-    auto bad = [&](std::string m) { out.push_back(std::move(m)); };
+    auto note = [&](const td::core::Diagnostic& d) { problems.push_back(describe(d)); };
+    auto noteIfFailed = [&](const td::core::Result<void>& r) {
+        if (!r.isOk()) note(r.error());
+    };
 
-    if (c.width < 3 || c.width > 32 || c.height < 3 || c.height > 32)
-        bad("map: width and height must be 3..32");
+    const auto fire = td::core::MechanicId::tryParse("hitscan_fire").value();
+    const auto damage = td::core::MechanicId::tryParse("single_target_damage").value();
 
-    if (c.road.size() < 2) bad("road: needs at least 2 cells (spawn and goal)");
-    if (c.width >= 3 && c.height >= 3) {
-        const std::set<HexCoord> cells = mapCells(c.width, c.height);
-        std::set<HexCoord> seen;
-        for (std::size_t i = 0; i < c.road.size(); ++i) {
-            const HexCoord h(c.road[i].q, c.road[i].r);
-            const std::string at = "road[" + std::to_string(i) + "]: ";
-            if (cells.count(h) == 0) bad(at + "outside the map");
-            if (!seen.insert(h).second) bad(at + "cell used twice");
-            if (i > 0 && h.distanceTo(HexCoord(c.road[i - 1].q, c.road[i - 1].r)) != 1)
-                bad(at + "not adjacent to the previous cell");
-        }
-    }
-
-    if (c.startCoins < 0) bad("economy.startCoins: must not be negative");
-    if (c.goalHealth < 1) bad("economy.goalHealth: must be at least 1");
-
-    if (c.structures.empty()) bad("structures: at least one is required");
-    std::set<std::string> structureIds;
     for (const StructureDef& s : c.structures) {
-        const std::string at = "structures." + s.id + ": ";
-        if (!validId(s.id)) bad("structures: invalid id '" + s.id + "' (use a-z, 0-9, _)");
-        if (!structureIds.insert(s.id).second) bad(at + "duplicate id");
-        if (s.cost < 1) bad(at + "cost must be at least 1");
-        if (!positive(s.range)) bad(at + "range must be greater than 0");
-        if (!positive(s.damage)) bad(at + "damage must be greater than 0");
-        if (!(std::isfinite(s.interval) && s.interval >= kStepSeconds - 1e-9))
-            bad(at + "interval must be at least one tick (0.05 s)");
+        const auto id = StructureId::tryParse(s.id);
+        if (!id.isOk()) {
+            problems.push_back("structures." + s.id + ": invalid id (use a-z, 0-9, _)");
+            continue;
+        }
+        noteIfFailed(project.addStructure(StructureType(
+            id.value(), "tower", s.cost, "physical", fire, damage,
+            {{"damage", s.damage}, {"range", s.range}, {"cooldown", s.interval}})));
     }
 
-    if (c.enemies.empty()) bad("enemies: at least one is required");
-    std::set<std::string> enemyIds;
     for (const EnemyDef& e : c.enemies) {
-        const std::string at = "enemies." + e.id + ": ";
-        if (!validId(e.id)) bad("enemies: invalid id '" + e.id + "' (use a-z, 0-9, _)");
-        if (!enemyIds.insert(e.id).second) bad(at + "duplicate id");
-        if (!positive(e.health)) bad(at + "health must be greater than 0");
-        if (!positive(e.speed)) bad(at + "speed must be greater than 0");
-        if (e.reward < 0) bad(at + "reward must not be negative");
+        const auto id = EnemyId::tryParse(e.id);
+        if (!id.isOk()) {
+            problems.push_back("enemies." + e.id + ": invalid id (use a-z, 0-9, _)");
+            continue;
+        }
+        noteIfFailed(project.addEnemy(EnemyType(id.value(), e.health, e.speed, e.reward)));
     }
 
-    if (c.waves.empty()) bad("waves: at least one is required");
+    LevelDefinition level(LevelId::tryParse(kLevelId).value(), c.name);
+    level.width = c.width;
+    level.height = c.height;
+    for (const CellView& cell : c.road) level.road.emplace_back(cell.q, cell.r);
+    level.startCoins = c.startCoins;
+    level.lives = c.goalHealth;
     for (std::size_t i = 0; i < c.waves.size(); ++i) {
         const WaveDef& w = c.waves[i];
-        const std::string at = "waves[" + std::to_string(i) + "]: ";
-        if (enemyIds.count(w.enemy) == 0) bad(at + "unknown enemy '" + w.enemy + "'");
-        if (w.count < 1) bad(at + "count must be at least 1");
-        if (!(std::isfinite(w.interval) && w.interval >= kStepSeconds - 1e-9))
-            bad(at + "interval must be at least one tick (0.05 s)");
+        const auto enemy = EnemyId::tryParse(w.enemy);
+        if (!enemy.isOk()) {
+            problems.push_back("levels." + std::string(kLevelId) + ".waves[" + std::to_string(i) +
+                               "].enemy: unknown enemy \"" + w.enemy + "\"");
+            continue;
+        }
+        level.waves.emplace_back(w.startAt, enemy.value(), w.count, w.interval);
     }
-    return out;
+    noteIfFailed(project.addLevel(level));
+    return project;
+}
+
+LevelInfo makeInfo(const LevelConfig& c, const td::defs::LevelDefinition& level) {
+    LevelInfo info;
+    info.name = c.name;
+    for (const HexCoord& cell : level.cells()) info.mapCells.push_back({cell.q(), cell.r()});
+    info.cells = static_cast<int>(info.mapCells.size());
+    for (const HexCoord& cell : level.road) info.road.push_back({cell.q(), cell.r()});
+    info.roadLength = static_cast<int>(info.road.size());
+    info.structures = static_cast<int>(c.structures.size());
+    info.enemies = static_cast<int>(c.enemies.size());
+    info.waves = static_cast<int>(c.waves.size());
+    info.startCoins = c.startCoins;
+    info.goalHealth = c.goalHealth;
+    info.structureDefs = c.structures;
+    return info;
 }
 }
 
 struct GameSession::Impl {
     LevelInfo info;
-    long long tick = 0;
+    std::unique_ptr<EngineApi> api;
+    std::vector<std::string> messages;
 };
 
 GameSession::GameSession() : impl_(std::make_unique<Impl>()) {}
 GameSession::~GameSession() = default;
 
 std::vector<std::string> GameSession::loadLevel(const LevelConfig& level) {
-    std::vector<std::string> problems = validate(level);
+    std::vector<std::string> problems;
+    td::defs::GameProject project = toProject(level, problems);
     if (!problems.empty()) return problems;
 
+    const auto mechanics = td::mechanics::MechanicRegistry::withBuiltIns();
+    const td::validation::ValidationContext ctx(project, mechanics.ids());
+    for (const auto& d : td::validation::ProjectValidator().validate(project, ctx)) {
+        if (d.severity() == td::core::Severity::Error) problems.push_back(describe(d));
+    }
+    if (!problems.empty()) return problems;
+
+    const auto levelDefinition = project.findLevel(td::defs::LevelId::tryParse(kLevelId).value());
     auto fresh = std::make_unique<Impl>();
-    fresh->info.name = level.name;
-    fresh->info.cells = static_cast<int>(mapCells(level.width, level.height).size());
-    fresh->info.roadLength = static_cast<int>(level.road.size());
-    fresh->info.structures = static_cast<int>(level.structures.size());
-    fresh->info.enemies = static_cast<int>(level.enemies.size());
-    fresh->info.waves = static_cast<int>(level.waves.size());
+    fresh->info = makeInfo(level, levelDefinition.value());
+    fresh->api = std::make_unique<EngineApi>(std::move(project), mechanics);
+    const auto started = fresh->api->startLevel(kLevelId);
+    if (!started.isOk()) return {describe(started.error())};
+
     impl_ = std::move(fresh);
     return {};
 }
 
 LevelInfo GameSession::levelInfo() const { return impl_->info; }
 
-void GameSession::tick() { ++impl_->tick; }
+std::string GameSession::build(const std::string& structureId, int q, int r) {
+    if (!impl_->api) return "no level is loaded";
+    const auto id = td::defs::StructureId::tryParse(structureId);
+    if (!id.isOk()) return "invalid structure id \"" + structureId + "\"";
+    impl_->api->submitCommand(std::make_shared<td::commands::BuildCommand>(id.value(), HexCoord(q, r)));
+    return "";
+}
 
-Snapshot GameSession::snapshot() const { return Snapshot{impl_->tick}; }
+void GameSession::update(double deltaSeconds) {
+    impl_->messages.clear();
+    if (!impl_->api) return;
+    impl_->api->advance(deltaSeconds);
+    for (const auto& problem : impl_->api->takeRejections()) impl_->messages.push_back(problem.message());
+}
+
+void GameSession::tick() { update(0.05); }
+
+Snapshot GameSession::snapshot() const {
+    Snapshot out;
+    out.messages = impl_->messages;
+    if (!impl_->api) return out;
+    const auto result = impl_->api->getSnapshot();
+    if (!result.isOk()) return out;
+    const td::state::RenderSnapshot& s = result.value();
+
+    out.tick = s.tick();
+    out.coins = s.coins();
+    out.lives = s.lives();
+    out.outcome = td::state::toString(s.outcome());
+    for (const auto& e : s.enemies()) {
+        const td::core::Vec2 p = e.position();
+        out.enemies.push_back({e.id(), e.typeId().str(), p.x(), p.y(), e.health(), e.maxHealth()});
+    }
+    for (const auto& st : s.structures()) {
+        const td::core::Vec2 p = td::spatial::HexLayout::toPlane(st.cell());
+        out.structures.push_back({st.id(), st.typeId().str(), st.cell().q(), st.cell().r(), p.x(), p.y()});
+    }
+    return out;
+}
 }

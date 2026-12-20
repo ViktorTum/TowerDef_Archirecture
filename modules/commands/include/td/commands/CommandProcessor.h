@@ -9,6 +9,7 @@ namespace td::commands {
 
 class CommandProcessor {
 public:
+
     void submit(std::shared_ptr<const Command> command);
 
     td::core::DiagnosticList processTick(td::state::GameState& state,

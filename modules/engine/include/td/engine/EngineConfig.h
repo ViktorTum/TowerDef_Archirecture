@@ -22,6 +22,7 @@ struct TowerStats {
 
 class EngineConfig {
 public:
+
     static td::core::Result<std::shared_ptr<const EngineConfig>> create(
         const td::defs::GameProject& project, const td::defs::LevelId& levelId,
         const td::mechanics::MechanicRegistry& mechanics, td::core::Scalar dtSeconds);

@@ -10,6 +10,7 @@ namespace td::state {
 
 class Enemy {
 public:
+
     Enemy(int id, td::defs::EnemyId typeId, td::core::Scalar maxHealth,
           std::vector<td::core::HexCoord> route);
 

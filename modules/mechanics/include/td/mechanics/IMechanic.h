@@ -15,6 +15,7 @@ public:
 
 class IDamageMechanic : public IMechanic {
 public:
+
     virtual td::core::Scalar computeDamage(td::core::Scalar base, td::core::Scalar resistance) const = 0;
 };
 }
