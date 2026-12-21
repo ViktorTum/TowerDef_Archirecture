@@ -19,6 +19,8 @@ DiagnosticList EnemyTypeValidator::validate(const td::defs::EnemyType& e,
         out.add(Diagnostic::error("outOfRange", at + ".speed", "speed must be greater than 0"));
     if (e.reward() < 0)
         out.add(Diagnostic::error("outOfRange", at + ".reward", "reward must not be negative"));
+    if (!(std::isfinite(e.attackDamage()) && e.attackDamage() > 0))
+        out.add(Diagnostic::error("outOfRange", at + ".damage", "damage must be greater than 0"));
     for (const auto& r : e.resistances()) {
         if (!(std::isfinite(r.second) && r.second >= 0 && r.second <= 1))
             out.add(Diagnostic::error("outOfRange", at + ".resistances." + r.first,

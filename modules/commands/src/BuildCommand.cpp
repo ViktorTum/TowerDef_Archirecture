@@ -1,6 +1,8 @@
 #include "td/commands/BuildCommand.h"
 
+#include "td/commands/Placement.h"
 #include "td/core/Diagnostic.h"
+#include "td/spatial/RoutePlanner.h"
 
 namespace td::commands {
 
@@ -21,14 +23,21 @@ Result<void> BuildCommand::execute(td::state::GameState& state, const td::defs::
     const td::defs::StructureType* type = project.structures().find(structureId_);
     if (type == nullptr) return fail("unknownStructure", "structure \"" + structureId_.str() + "\" is not in the project");
 
-    if (!level->containsCell(cell_)) return fail("outsideMap", "the cell is outside the map");
-    if (level->isRoad(cell_)) return fail("onRoad", "towers cannot be built on the road");
+    std::vector<td::core::HexCoord> route;
+    if (type->kind() == "barricade" || type->kind() == "spawner") {
+        const auto planned = td::spatial::RoutePlanner(td::spatial::HexGrid::roadOf(*level))
+                                 .plan(level->road.front(), level->road.back());
+        if (!planned.isOk()) return fail("noRoute", "the level has no path");
+        route = planned.value();
+    }
+    const Result<void> allowed = checkPlacement(*level, route, *type, cell_);
+    if (!allowed.isOk()) return allowed;
     if (state.isOccupied(cell_)) return fail("occupied", "the cell is already occupied");
 
     const Result<void> paid = state.spendCoins(type->getCost());
     if (!paid.isOk()) return paid;
 
-    state.structures().emplace_back(state.allocateEntityId(), structureId_, cell_);
+    placeStructure(state, route, *type, cell_);
     return Result<void>::success();
 }
 }

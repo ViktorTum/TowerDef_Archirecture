@@ -45,10 +45,25 @@ DiagnosticList StructureTypeValidator::validate(const td::defs::StructureType& s
         out.add(Diagnostic::error("unknownMechanic", at + ".damageMechanic",
                                   "unknown mechanic \"" + s.damageMechanicId().str() + "\""));
 
-    requirePositive(out, s, "damage", 0);
-    requirePositive(out, s, "range", 0);
-    requirePositive(out, s, "cooldown", kMinCooldown);
-    if (s.fireMechanicId().str() == "projectile_fire") requirePositive(out, s, "projectileSpeed", 0);
+    if (s.kind() == "barricade") {
+        requirePositive(out, s, "hp", 0);
+        if (s.getParam("unitHp").isOk()) {
+            requirePositive(out, s, "unitHp", 0);
+            requirePositive(out, s, "unitDamage", 0);
+        }
+    } else if (s.kind() == "spawner") {
+        requirePositive(out, s, "hp", 0);
+        requirePositive(out, s, "unitHp", 0);
+        requirePositive(out, s, "unitDamage", 0);
+        requirePositive(out, s, "unitCount", 1);
+        requirePositive(out, s, "spawnInterval", kMinCooldown);
+    } else {
+        requirePositive(out, s, "damage", 0);
+        requirePositive(out, s, "range", 0);
+        requirePositive(out, s, "cooldown", kMinCooldown);
+        if (s.fireMechanicId().str() == "projectile_fire") requirePositive(out, s, "projectileSpeed", 0);
+        if (s.getParam("splashRadius").isOk()) requirePositive(out, s, "splashRadius", 0);
+    }
     return out;
 }
 }

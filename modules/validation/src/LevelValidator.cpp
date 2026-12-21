@@ -54,6 +54,12 @@ DiagnosticList LevelValidator::validate(const td::defs::LevelDefinition& level,
         }
     }
 
+    for (std::size_t i = 0; i < level.placed.size(); ++i) {
+        if (ctx.project().structures().find(level.placed[i].structureId) == nullptr)
+            out.add(Diagnostic::error("unknownStructure", at + ".placed[" + std::to_string(i) + "].id",
+                                      "unknown structure \"" + level.placed[i].structureId.str() + "\""));
+    }
+
     if (level.startCoins < 0)
         out.add(Diagnostic::error("outOfRange", at + ".startCoins", "startCoins must not be negative"));
     if (level.lives < 1)

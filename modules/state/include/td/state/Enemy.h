@@ -27,6 +27,9 @@ public:
     void advance(td::core::Scalar distance);
     bool reachedGoal() const;
 
+    int attackCooldown() const { return attackCooldown_; }
+    void setAttackCooldown(int ticks) { attackCooldown_ = ticks < 0 ? 0 : ticks; }
+
     td::core::HexCoord currentCell() const;
     td::core::Vec2 position() const;
     td::core::Vec2 positionAfter(td::core::Scalar distance) const;
@@ -52,6 +55,7 @@ private:
     td::core::Scalar sideOffset_;
     td::core::Scalar sideTarget_;
     int dodgeCooldown_;
+    int attackCooldown_ = 0;
 
     td::core::Vec2 roadPointAt(td::core::Scalar progress) const;
     td::core::Vec2 directionAt(td::core::Scalar progress) const;

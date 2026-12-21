@@ -97,7 +97,8 @@ EnemyType readEnemy(const json& j, const std::string& path) {
     int reward = getInt(j, "reward", path);
     auto resistances = getNumberMap(j, "resistances", path);
     auto dodge = readDodge(j, path);
-    return EnemyType(std::move(id), maxHealth, speed, reward, std::move(resistances), dodge);
+    const double damage = j.contains("damage") ? getNumber(j, "damage", path) : 5;
+    return EnemyType(std::move(id), maxHealth, speed, reward, std::move(resistances), dodge, damage);
 }
 
 LevelDefinition readLevel(const json& j, const std::string& path) {
@@ -127,6 +128,17 @@ LevelDefinition readLevel(const json& j, const std::string& path) {
         const int count = getInt(w, "count", wavePath);
         const double interval = getNumber(w, "interval", wavePath);
         level.waves.emplace_back(startAt, std::move(enemy), count, interval);
+    }
+
+    if (j.contains("placed")) {
+        const json& placed = getArray(j, "placed", path);
+        for (std::size_t i = 0; i < placed.size(); ++i) {
+            const std::string at = path + ".placed[" + std::to_string(i) + "]";
+            StructureId type = parseId<StructureId>(getString(placed[i], "id", at), at + ".id");
+            const int q = getInt(placed[i], "q", at);
+            const int r = getInt(placed[i], "r", at);
+            level.placed.push_back({std::move(type), td::core::HexCoord(q, r)});
+        }
     }
     return level;
 }
@@ -162,6 +174,7 @@ std::string ProjectSerializer::toJson(const GameProject& project) {
         j["maxHealth"] = e.maxHealth();
         j["speed"] = e.speed();
         j["reward"] = e.reward();
+        j["damage"] = e.attackDamage();
         j["resistances"] = e.resistances();
         if (e.dodge()) {
             j["dodge"]["reaction"] = e.dodge()->reactionRadius;
@@ -189,6 +202,8 @@ std::string ProjectSerializer::toJson(const GameProject& project) {
                                   {"enemy", w.enemyId.str()},
                                   {"count", w.count},
                                   {"interval", w.intervalSeconds}});
+        for (const auto& item : l.placed)
+            j["placed"].push_back({{"id", item.structureId.str()}, {"q", item.cell.q()}, {"r", item.cell.r()}});
         root["levels"].push_back(j);
     }
     return root.dump(2) + "\n";

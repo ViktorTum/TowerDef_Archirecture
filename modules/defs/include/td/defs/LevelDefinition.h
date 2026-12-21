@@ -19,6 +19,11 @@ struct WaveDefinition {
         : startAtSeconds(startAt), enemyId(std::move(enemy)), count(cnt), intervalSeconds(interval) {}
 };
 
+struct PlacedDefinition {
+    StructureId structureId;
+    td::core::HexCoord cell;
+};
+
 class LevelDefinition {
 public:
     LevelDefinition(LevelId id, std::string name) : id(std::move(id)), name(std::move(name)) {}
@@ -36,5 +41,6 @@ public:
     int startCoins = 0;
     int lives = 1;
     std::vector<WaveDefinition> waves;
+    std::vector<PlacedDefinition> placed;
 };
 }

@@ -17,6 +17,7 @@ public:
     const std::vector<Enemy>& enemies() const { return enemies_; }
     const std::vector<PlacedStructure>& structures() const { return structures_; }
     const std::vector<Projectile>& projectiles() const { return projectiles_; }
+    const std::vector<Unit>& units() const { return units_; }
 
 private:
     RenderSnapshot() = default;
@@ -28,5 +29,6 @@ private:
     std::vector<Enemy> enemies_;
     std::vector<PlacedStructure> structures_;
     std::vector<Projectile> projectiles_;
+    std::vector<Unit> units_;
 };
 }

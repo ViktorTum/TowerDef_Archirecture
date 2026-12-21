@@ -84,6 +84,7 @@ std::uint64_t GameState::hash() const {
         h.addScalar(e.sideOffset());
         h.addScalar(e.sideTarget());
         h.addSigned(e.dodgeCooldown());
+        h.addSigned(e.attackCooldown());
     }
     h.add(structures_.size());
     for (const PlacedStructure& s : structures_) {
@@ -93,6 +94,15 @@ std::uint64_t GameState::hash() const {
         h.addSigned(s.cell().r());
         h.addSigned(s.cooldownTicksLeft());
         h.addScalar(s.facing());
+        h.addScalar(s.health());
+    }
+    h.add(units_.size());
+    for (const Unit& u : units_) {
+        h.addSigned(u.id());
+        h.addSigned(u.ownerId());
+        h.addScalar(u.progress());
+        h.addScalar(u.health());
+        h.addSigned(u.attackCooldown());
     }
     h.add(projectiles_.size());
     for (const Projectile& p : projectiles_) {

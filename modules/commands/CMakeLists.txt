@@ -2,6 +2,7 @@ td_add_module(commands
     SOURCES
         src/BuildCommand.cpp
         src/CommandProcessor.cpp
+        src/Placement.cpp
     DEPENDS
         td::state
     TESTS
