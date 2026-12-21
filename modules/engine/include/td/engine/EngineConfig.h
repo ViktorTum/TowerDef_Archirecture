@@ -19,6 +19,12 @@ struct TowerStats {
     int cooldownTicks = 1;
     std::string damageType;
     std::shared_ptr<const td::mechanics::IDamageMechanic> damageMechanic;
+    td::core::Scalar splashRadius = 0;
+    std::string kind;
+    td::core::Scalar unitHealth = 0;
+    td::core::Scalar unitDamage = 0;
+    int unitCount = 0;
+    int spawnTicks = 1;
 };
 
 struct DodgeStats {
@@ -44,6 +50,7 @@ public:
 
     std::int64_t spawnTick(std::size_t group, int index) const { return spawnTicks_[group][index]; }
     int totalEnemies() const { return totalEnemies_; }
+    int attackTicks() const { return attackTicks_; }
 
 private:
     EngineConfig(td::defs::GameProject project, td::defs::LevelDefinition level, td::core::FixedTimeStep step)
@@ -57,5 +64,6 @@ private:
     std::map<td::defs::EnemyId, DodgeStats> dodgers_;
     std::vector<std::vector<std::int64_t>> spawnTicks_;
     int totalEnemies_ = 0;
+    int attackTicks_ = 1;
 };
 }

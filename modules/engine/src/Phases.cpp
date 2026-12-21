@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
+#include "td/commands/Placement.h"
 #include "td/core/Segment.h"
 #include "td/spatial/HexLayout.h"
 
@@ -14,6 +16,8 @@ using td::state::Enemy;
 using td::state::GameState;
 using td::state::Outcome;
 using td::state::Projectile;
+using td::state::PlacedStructure;
+using td::state::Unit;
 
 namespace {
 
@@ -23,7 +27,45 @@ constexpr Scalar kReturnStep = 0.03;
 constexpr int kExtraFlightTicks = 5;
 constexpr int kLeadIterations = 4;
 
+constexpr Scalar kBlockGap = 0.4;
+constexpr Scalar kUnitReach = 0.6;
+constexpr int kMinUnitLimit = 4;
+
 Scalar angleOf(Vec2 v) { return std::atan2(v.y(), v.x()); }
+
+struct Blocker {
+    Scalar progress = std::numeric_limits<Scalar>::infinity();
+    Unit* unit = nullptr;
+    PlacedStructure* structure = nullptr;
+};
+
+Blocker nearestBlocker(GameState& state, const EngineConfig& config, const Enemy& enemy) {
+    Blocker found;
+    for (PlacedStructure& s : state.structures()) {
+        if (s.maxHealth() <= 0 || s.isDestroyed()) continue;
+        const int index = td::commands::routeIndex(config.route(), s.cell());
+        if (index < 0 || index <= enemy.progress() || index >= found.progress) continue;
+        found = {static_cast<Scalar>(index), nullptr, &s};
+    }
+    for (Unit& u : state.units()) {
+        if (u.isDead() || u.progress() <= enemy.progress() || u.progress() >= found.progress) continue;
+        found = {u.progress(), &u, nullptr};
+    }
+    return found;
+}
+
+void strike(GameState& state, const EngineConfig& config, Enemy& victim, const TowerStats& stats) {
+    const Vec2 center = victim.position();
+    for (Enemy& enemy : state.enemies()) {
+        if (enemy.isDead()) continue;
+        if (&enemy != &victim &&
+            (stats.splashRadius <= 0 || center.distanceTo(enemy.position()) > stats.splashRadius + 1e-9))
+            continue;
+        const auto* type = config.project().enemies().find(enemy.typeId());
+        const Scalar resistance = type ? type->resistanceTo(stats.damageType) : 0;
+        enemy.takeDamage(stats.damageMechanic->computeDamage(stats.damage, resistance));
+    }
+}
 }
 
 void WaveSpawnPhase::execute(GameState& state) {
@@ -46,7 +88,9 @@ void MovementPhase::execute(GameState& state) {
     auto& enemies = state.enemies();
     for (Enemy& enemy : enemies) {
         const auto* type = config_->project().enemies().find(enemy.typeId());
-        if (type != nullptr) enemy.advance(type->speed() * dt);
+        if (type == nullptr) continue;
+        const Scalar stop = nearestBlocker(state, *config_, enemy).progress - kBlockGap;
+        enemy.advance(std::min(type->speed() * dt, stop - enemy.progress()));
     }
     const auto arrived = std::remove_if(enemies.begin(), enemies.end(),
                                         [](const Enemy& e) { return e.reachedGoal(); });
@@ -57,7 +101,7 @@ void MovementPhase::execute(GameState& state) {
 void TowerPhase::execute(GameState& state) {
     for (auto& tower : state.structures()) {
         const TowerStats* stats = config_->towerStats(tower.typeId());
-        if (stats == nullptr) continue;
+        if (stats == nullptr || stats->kind == "barricade" || stats->kind == "spawner") continue;
 
         if (tower.cooldownTicksLeft() > 0) tower.setCooldownTicksLeft(tower.cooldownTicksLeft() - 1);
         if (tower.cooldownTicksLeft() > 0) continue;
@@ -87,8 +131,7 @@ void TowerPhase::execute(GameState& state) {
                                              static_cast<int>(std::ceil(flight)) + kExtraFlightTicks);
             tower.setFacing(angleOf(direction));
         } else {
-            const Scalar resistance = enemyType ? enemyType->resistanceTo(stats->damageType) : 0;
-            target->takeDamage(stats->damageMechanic->computeDamage(stats->damage, resistance));
+            strike(state, *config_, *target, *stats);
             tower.setFacing(angleOf(target->position() - origin));
         }
         tower.setCooldownTicksLeft(stats->cooldownTicks);
@@ -129,17 +172,72 @@ void ProjectilePhase::execute(GameState& state) {
         }
         if (victim != nullptr) {
             const TowerStats* stats = config_->towerStats(p.towerType());
-            const auto* enemyType = config_->project().enemies().find(victim->typeId());
-            if (stats != nullptr) {
-                const Scalar resistance = enemyType ? enemyType->resistanceTo(stats->damageType) : 0;
-                victim->takeDamage(stats->damageMechanic->computeDamage(stats->damage, resistance));
-            }
+            if (stats != nullptr) strike(state, *config_, *victim, *stats);
             continue;
         }
         p.move();
         if (!p.expired()) flying.push_back(p);
     }
     state.projectiles() = std::move(flying);
+}
+
+void SpawnerPhase::execute(GameState& state) {
+    for (auto& spawner : state.structures()) {
+        const TowerStats* stats = config_->towerStats(spawner.typeId());
+        if (stats == nullptr || stats->kind != "spawner") continue;
+        if (spawner.cooldownTicksLeft() > 0) spawner.setCooldownTicksLeft(spawner.cooldownTicksLeft() - 1);
+        if (spawner.cooldownTicksLeft() > 0) continue;
+
+        const int index = td::commands::spawnIndex(config_->route(), spawner.cell());
+        if (index <= 0) continue;
+        int alive = 0;
+        for (const Unit& u : state.units())
+            if (u.ownerId() == spawner.id()) ++alive;
+        const int limit = std::max(kMinUnitLimit, stats->unitCount);
+        const int fresh = std::min(stats->unitCount, limit - alive);
+        const Vec2 from = td::spatial::HexLayout::toPlane(config_->route()[index - 1]);
+        const Vec2 to = td::spatial::HexLayout::toPlane(config_->route()[index]);
+        for (int i = 0; i < fresh; ++i) {
+            const Scalar back = 0.1 + 0.15 * ((alive + i) % 4);
+            state.units().emplace_back(state.allocateEntityId(), spawner.id(), spawner.typeId(), index - back,
+                                       from + (to - from) * (1 - back), stats->unitHealth, stats->unitDamage);
+        }
+        spawner.setCooldownTicksLeft(stats->spawnTicks);
+    }
+}
+
+void CombatPhase::execute(GameState& state) {
+    for (Unit& unit : state.units()) {
+        unit.setAttackCooldown(unit.attackCooldown() - 1);
+        if (unit.isDead() || unit.attackCooldown() > 0) continue;
+        Enemy* target = nullptr;
+        for (Enemy& enemy : state.enemies()) {
+            if (enemy.isDead() || std::abs(enemy.progress() - unit.progress()) > kUnitReach + 1e-9) continue;
+            if (target == nullptr || enemy.progress() > target->progress()) target = &enemy;
+        }
+        if (target == nullptr) continue;
+        target->takeDamage(unit.damage());
+        unit.setAttackCooldown(config_->attackTicks());
+    }
+
+    for (Enemy& enemy : state.enemies()) {
+        enemy.setAttackCooldown(enemy.attackCooldown() - 1);
+        if (enemy.isDead() || enemy.attackCooldown() > 0) continue;
+        const Blocker blocker = nearestBlocker(state, *config_, enemy);
+        if (blocker.progress - enemy.progress() > kBlockGap + 1e-9) continue;
+        const auto* type = config_->project().enemies().find(enemy.typeId());
+        if (type == nullptr) continue;
+        if (blocker.unit != nullptr) blocker.unit->takeDamage(type->attackDamage());
+        if (blocker.structure != nullptr) blocker.structure->takeDamage(type->attackDamage());
+        enemy.setAttackCooldown(config_->attackTicks());
+    }
+
+    auto& units = state.units();
+    units.erase(std::remove_if(units.begin(), units.end(), [](const Unit& u) { return u.isDead(); }), units.end());
+    auto& structures = state.structures();
+    structures.erase(std::remove_if(structures.begin(), structures.end(),
+                                    [](const PlacedStructure& s) { return s.isDestroyed(); }),
+                     structures.end());
 }
 
 void DeathPhase::execute(GameState& state) {

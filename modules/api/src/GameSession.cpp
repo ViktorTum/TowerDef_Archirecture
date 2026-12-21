@@ -40,12 +40,31 @@ td::defs::GameProject toProject(const LevelConfig& c, std::vector<std::string>& 
             problems.push_back("structures." + s.id + ": invalid id (use a-z, 0-9, _)");
             continue;
         }
-        std::map<std::string, td::core::Scalar> params = {
-            {"damage", s.damage}, {"range", s.range}, {"cooldown", s.interval}};
-        const bool flies = s.projectileSpeed != 0;
-        if (flies) params["projectileSpeed"] = s.projectileSpeed;
+        std::map<std::string, td::core::Scalar> params;
+        bool flies = false;
+        if (s.kind == "barricade") {
+            params = {{"hp", s.hp}};
+            if (s.unitHp != 0) {
+                params["unitHp"] = s.unitHp;
+                params["unitDamage"] = s.unitDamage;
+            }
+        } else if (s.kind == "spawner") {
+            params = {{"hp", s.hp},
+                      {"unitHp", s.unitHp},
+                      {"unitDamage", s.unitDamage},
+                      {"unitCount", static_cast<td::core::Scalar>(s.unitCount)},
+                      {"spawnInterval", s.spawnInterval}};
+        } else if (s.kind == "tower") {
+            params = {{"damage", s.damage}, {"range", s.range}, {"cooldown", s.interval}};
+            flies = s.projectileSpeed != 0;
+            if (flies) params["projectileSpeed"] = s.projectileSpeed;
+            if (s.splashRadius != 0) params["splashRadius"] = s.splashRadius;
+        } else {
+            problems.push_back("structures." + s.id + ".kind: must be tower, barricade or spawner");
+            continue;
+        }
         noteIfFailed(project.addStructure(StructureType(
-            id.value(), "tower", s.cost, "physical", flies ? projectile : hitscan, damage, params)));
+            id.value(), s.kind, s.cost, "physical", flies ? projectile : hitscan, damage, params)));
     }
 
     for (const EnemyDef& e : c.enemies) {
@@ -56,7 +75,7 @@ td::defs::GameProject toProject(const LevelConfig& c, std::vector<std::string>& 
         }
         std::optional<DodgeSkill> dodge;
         if (e.canDodge) dodge = DodgeSkill{e.dodgeReaction, e.dodgeDistance, e.dodgeCooldown};
-        noteIfFailed(project.addEnemy(EnemyType(id.value(), e.health, e.speed, e.reward, {}, dodge)));
+        noteIfFailed(project.addEnemy(EnemyType(id.value(), e.health, e.speed, e.reward, {}, dodge, e.damage)));
     }
 
     LevelDefinition level(LevelId::tryParse(kLevelId).value(), c.name);
@@ -74,6 +93,15 @@ td::defs::GameProject toProject(const LevelConfig& c, std::vector<std::string>& 
             continue;
         }
         level.waves.emplace_back(w.startAt, enemy.value(), w.count, w.interval);
+    }
+    for (std::size_t i = 0; i < c.placed.size(); ++i) {
+        const PlacedDef& item = c.placed[i];
+        const auto id = StructureId::tryParse(item.id);
+        if (!id.isOk()) {
+            problems.push_back("placed[" + std::to_string(i) + "].id: invalid id");
+            continue;
+        }
+        level.placed.push_back({id.value(), HexCoord(item.q, item.r)});
     }
     noteIfFailed(project.addLevel(level));
     return project;
@@ -166,7 +194,12 @@ Snapshot GameSession::snapshot() const {
     }
     for (const auto& st : s.structures()) {
         const td::core::Vec2 p = td::spatial::HexLayout::toPlane(st.cell());
-        out.structures.push_back({st.id(), st.typeId().str(), st.cell().q(), st.cell().r(), p.x(), p.y(), st.facing()});
+        out.structures.push_back({st.id(), st.typeId().str(), st.cell().q(), st.cell().r(), p.x(), p.y(), st.facing(),
+                                  st.health(), st.maxHealth()});
+    }
+    for (const auto& u : s.units()) {
+        const td::core::Vec2 p = u.position();
+        out.units.push_back({u.id(), u.ownerType().str(), p.x(), p.y(), u.health(), u.maxHealth()});
     }
     for (const auto& pr : s.projectiles()) {
         const td::core::Vec2 p = pr.position();

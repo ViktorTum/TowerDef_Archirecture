@@ -437,3 +437,107 @@ TEST_CASE("the engine config turns projectile speed and dodge into ticks", "[eng
     CHECK(plain.value()->towerStats(sid("arrow_tower"))->projectileSpeed == 0);
     CHECK(plain.value()->dodgeStats(eid("grunt")) == nullptr);
 }
+
+namespace {
+
+struct Defence {
+    std::map<std::string, td::core::Scalar> tower{{"damage", 10}, {"range", 3}, {"cooldown", 0.5}};
+    std::map<std::string, td::core::Scalar> barricade{{"hp", 20}};
+    std::map<std::string, td::core::Scalar> spawner{
+        {"hp", 30}, {"unitHp", 30}, {"unitDamage", 10}, {"unitCount", 2}, {"spawnInterval", 1}};
+    std::vector<PlacedDefinition> placed;
+    int count = 1;
+    double interval = 1;
+    double speed = 2;
+    int lives = 3;
+};
+
+std::shared_ptr<SimulationEngine> makeDefence(const Defence& d) {
+    GameProject p("defence");
+    const auto fire = mech("hitscan_fire");
+    const auto damage = mech("single_target_damage");
+    p.addStructure(StructureType(sid("arrow_tower"), "tower", 50, "physical", fire, damage, d.tower));
+    p.addStructure(StructureType(sid("wall"), "barricade", 10, "physical", fire, damage, d.barricade));
+    p.addStructure(StructureType(sid("camp"), "spawner", 10, "physical", fire, damage, d.spawner));
+    p.addEnemy(EnemyType(eid("grunt"), 30, d.speed, 5, {}, std::nullopt, 10));
+    LevelDefinition l(lid("level_1"), "First");
+    l.width = 6;
+    l.height = 3;
+    for (int q = 0; q < 6; ++q) l.road.emplace_back(q, 0);
+    l.startCoins = 100;
+    l.lives = d.lives;
+    l.waves.emplace_back(0.0, eid("grunt"), d.count, d.interval);
+    l.placed = d.placed;
+    p.addLevel(l);
+    const auto r = SimulationEngine::create(p, lid("level_1"), MechanicRegistry::withBuiltIns());
+    REQUIRE(r.isOk());
+    return r.value();
+}
+
+void steps(SimulationEngine& e, int n) {
+    for (int i = 0; i < n; ++i) e.step();
+}
+}
+
+TEST_CASE("splash damage hurts enemies around the target", "[defence]") {
+    Defence d;
+    d.count = 2;
+    d.interval = 0.05;
+    d.placed = {{sid("arrow_tower"), HexCoord(0, 1)}};
+    auto single = makeDefence(d);
+    steps(*single, 12);
+    d.tower["splashRadius"] = 1;
+    auto splash = makeDefence(d);
+    steps(*splash, 12);
+
+    double singleTotal = 0, splashTotal = 0;
+    for (const Enemy& e : single->getState().enemies()) singleTotal += e.health();
+    for (const Enemy& e : splash->getState().enemies()) splashTotal += e.health();
+    CHECK(splashTotal < singleTotal);
+}
+
+TEST_CASE("barricade stops enemies until they break it", "[defence]") {
+    Defence d;
+    d.placed = {{sid("wall"), HexCoord(3, 0)}};
+    auto e = makeDefence(d);
+    steps(*e, 35);
+    REQUIRE(e->getState().enemies().size() == 1);
+    CHECK(e->getState().enemies()[0].progress() == Catch::Approx(2.6));
+    steps(*e, 100);
+    CHECK(e->getState().structures().empty());
+    CHECK(e->getState().lives() == 2);
+}
+
+TEST_CASE("barricade can bring a unit that fights in front of it", "[defence]") {
+    Defence d;
+    d.barricade = {{"hp", 20}, {"unitHp", 100}, {"unitDamage", 20}};
+    d.placed = {{sid("wall"), HexCoord(3, 0)}};
+    auto e = makeDefence(d);
+    CHECK(e->getState().units().size() == 1);
+    steps(*e, 120);
+    CHECK(e->getState().outcome() == Outcome::Won);
+    CHECK(e->getState().coins() == 105);
+    CHECK(e->getState().structures().size() == 1);
+}
+
+TEST_CASE("spawner releases units up to a limit and they kill enemies", "[defence]") {
+    Defence d;
+    d.placed = {{sid("camp"), HexCoord(3, 1)}};
+    auto e = makeDefence(d);
+    steps(*e, 25);
+    CHECK(e->getState().units().size() == 4);
+    steps(*e, 100);
+    CHECK(e->getState().outcome() == Outcome::Won);
+}
+
+TEST_CASE("barricades only go on the inner part of the path", "[defence]") {
+    Defence d;
+    auto e = makeDefence(d);
+    e->submit(std::make_shared<BuildCommand>(sid("wall"), HexCoord(0, 0)));
+    e->submit(std::make_shared<BuildCommand>(sid("wall"), HexCoord(2, 1)));
+    e->submit(std::make_shared<BuildCommand>(sid("wall"), HexCoord(2, 0)));
+    e->step();
+    CHECK(e->lastRejections().errors().size() == 2);
+    CHECK(e->getState().structures().size() == 1);
+    CHECK(e->getState().coins() == 90);
+}

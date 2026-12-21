@@ -56,6 +56,26 @@ private:
     std::shared_ptr<const EngineConfig> config_;
 };
 
+class SpawnerPhase : public ISimulationPhase {
+public:
+    explicit SpawnerPhase(std::shared_ptr<const EngineConfig> config) : config_(std::move(config)) {}
+    std::string getName() const override { return "spawner"; }
+    void execute(td::state::GameState& state) override;
+
+private:
+    std::shared_ptr<const EngineConfig> config_;
+};
+
+class CombatPhase : public ISimulationPhase {
+public:
+    explicit CombatPhase(std::shared_ptr<const EngineConfig> config) : config_(std::move(config)) {}
+    std::string getName() const override { return "combat"; }
+    void execute(td::state::GameState& state) override;
+
+private:
+    std::shared_ptr<const EngineConfig> config_;
+};
+
 class DeathPhase : public ISimulationPhase {
 public:
     explicit DeathPhase(std::shared_ptr<const EngineConfig> config) : config_(std::move(config)) {}

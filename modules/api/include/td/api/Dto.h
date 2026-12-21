@@ -16,6 +16,13 @@ struct StructureDef {
     double damage = 0;
     double interval = 0;
     double projectileSpeed = 0;
+    std::string kind = "tower";
+    double splashRadius = 0;
+    double hp = 0;
+    double unitHp = 0;
+    double unitDamage = 0;
+    double spawnInterval = 0;
+    int unitCount = 0;
 };
 
 struct EnemyDef {
@@ -27,6 +34,13 @@ struct EnemyDef {
     double dodgeReaction = 0;
     double dodgeDistance = 0;
     double dodgeCooldown = 0;
+    double damage = 5;
+};
+
+struct PlacedDef {
+    std::string id;
+    int q = 0;
+    int r = 0;
 };
 
 struct WaveDef {
@@ -46,6 +60,7 @@ struct LevelConfig {
     std::vector<StructureDef> structures;
     std::vector<EnemyDef> enemies;
     std::vector<WaveDef> waves;
+    std::vector<PlacedDef> placed;
 };
 
 struct LevelInfo {
@@ -82,6 +97,17 @@ struct StructureView {
     double x = 0;
     double y = 0;
     double angle = 0;
+    double health = 0;
+    double maxHealth = 0;
+};
+
+struct UnitView {
+    int id = 0;
+    std::string type;
+    double x = 0;
+    double y = 0;
+    double health = 0;
+    double maxHealth = 0;
 };
 
 struct ProjectileView {
@@ -100,6 +126,7 @@ struct Snapshot {
     std::vector<EnemyView> enemies;
     std::vector<StructureView> structures;
     std::vector<ProjectileView> projectiles;
+    std::vector<UnitView> units;
 
     std::vector<std::string> messages;
 };
