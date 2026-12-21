@@ -127,10 +127,26 @@ Array TdGame::load_level(const Dictionary& level) {
             td::api::StructureDef def;
             def.id = fromGodot(id);
             def.cost = rd.whole(d, "cost", at);
-            def.range = rd.num(d, "range", at);
-            def.damage = rd.num(d, "damage", at);
-            def.interval = rd.num(d, "interval", at);
-            if (d.has("projectileSpeed")) def.projectileSpeed = rd.num(d, "projectileSpeed", at);
+            if (d.has("kind")) def.kind = rd.text(d, "kind", at);
+            if (def.kind == "barricade") {
+                def.hp = rd.num(d, "hp", at);
+                if (d.has("unitHp")) {
+                    def.unitHp = rd.num(d, "unitHp", at);
+                    def.unitDamage = rd.num(d, "unitDamage", at);
+                }
+            } else if (def.kind == "spawner") {
+                def.hp = rd.num(d, "hp", at);
+                def.unitHp = rd.num(d, "unitHp", at);
+                def.unitDamage = rd.num(d, "unitDamage", at);
+                def.unitCount = rd.whole(d, "unitCount", at);
+                def.spawnInterval = rd.num(d, "spawnInterval", at);
+            } else {
+                def.range = rd.num(d, "range", at);
+                def.damage = rd.num(d, "damage", at);
+                def.interval = rd.num(d, "interval", at);
+                if (d.has("projectileSpeed")) def.projectileSpeed = rd.num(d, "projectileSpeed", at);
+                if (d.has("splashRadius")) def.splashRadius = rd.num(d, "splashRadius", at);
+            }
             cfg.structures.push_back(def);
         }
 
@@ -145,6 +161,7 @@ Array TdGame::load_level(const Dictionary& level) {
             def.health = rd.num(d, "health", at);
             def.speed = rd.num(d, "speed", at);
             def.reward = rd.whole(d, "reward", at);
+            if (d.has("damage")) def.damage = rd.num(d, "damage", at);
             if (d.has("dodge")) {
                 const Dictionary dodge = rd.dict(d, "dodge", at);
                 const String dodgeAt = at + String("dodge.");
@@ -170,6 +187,23 @@ Array TdGame::load_level(const Dictionary& level) {
             w.interval = rd.num(d, "interval", at);
             if (d.has("delay")) w.startAt = rd.num(d, "delay", at);
             cfg.waves.push_back(w);
+        }
+
+        if (level.has("placed")) {
+            const Array placed = rd.array(level, "placed", "");
+            for (int i = 0; i < placed.size(); ++i) {
+                const String at = String("placed[") + String::num_int64(i) + "].";
+                if (placed[i].get_type() != Variant::DICTIONARY) {
+                    rd.bad(at, "must be an object");
+                    continue;
+                }
+                const Dictionary d = placed[i];
+                td::api::PlacedDef item;
+                item.id = rd.text(d, "id", at);
+                item.q = rd.whole(d, "q", at);
+                item.r = rd.whole(d, "r", at);
+                cfg.placed.push_back(item);
+            }
         }
 
         if (!rd.errors.is_empty()) {
@@ -208,6 +242,8 @@ Dictionary TdGame::get_info() const {
             d["cost"] = s.cost;
             d["range"] = s.range;
             d["projectile_speed"] = s.projectileSpeed;
+            d["kind"] = toGodot(s.kind);
+            d["splash_radius"] = s.splashRadius;
             defs.push_back(d);
         }
         out["structure_defs"] = defs;
@@ -274,6 +310,8 @@ Dictionary TdGame::get_snapshot() const {
             d["x"] = v.x;
             d["y"] = v.y;
             d["angle"] = v.angle;
+            d["health"] = v.health;
+            d["max_health"] = v.maxHealth;
             structures.push_back(d);
         }
         out["structures"] = structures;
@@ -289,6 +327,19 @@ Dictionary TdGame::get_snapshot() const {
             projectiles.push_back(d);
         }
         out["projectiles"] = projectiles;
+
+        Array units;
+        for (const td::api::UnitView& u : s.units) {
+            Dictionary d;
+            d["id"] = u.id;
+            d["type"] = toGodot(u.type);
+            d["x"] = u.x;
+            d["y"] = u.y;
+            d["health"] = u.health;
+            d["max_health"] = u.maxHealth;
+            units.push_back(d);
+        }
+        out["units"] = units;
 
         Array messages;
         for (const std::string& m : s.messages) messages.push_back(toGodot(m));

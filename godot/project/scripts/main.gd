@@ -40,6 +40,7 @@ func _start() -> void:
 	position = area.get_center() - bounds.get_center() * factor
 	board.setup(info)
 	entities.clear()
+	entities.setup(info)
 	_say("")
 
 func _say(text: String) -> void:

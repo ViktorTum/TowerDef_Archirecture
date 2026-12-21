@@ -89,7 +89,11 @@ func _build_shop(defs: Array) -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = BUTTON_SIZE
 		button.text = "%d. %s  —  %d" % [i + 1, defs[i]["id"], defs[i]["cost"]]
-		button.icon = Sprites.texture("gun", defs[i]["id"])
+		var picture := Sprites.own("body", defs[i]["id"])
+		if picture != null:
+			button.icon = picture
+		elif defs[i]["kind"] == "tower":
+			button.icon = Sprites.texture("gun", defs[i]["id"])
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width", 44)
 		button.pressed.connect(tower_chosen.emit.bind(i))
