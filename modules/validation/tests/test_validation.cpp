@@ -191,3 +191,13 @@ TEST_CASE("ProjectValidator collects problems from every part", "[validation]") 
     CHECK(hasCode(d, "outOfRange", "enemies.grunt.maxHealth"));
     CHECK(hasCode(d, "empty", "levels"));
 }
+
+TEST_CASE("Wide roads may list side cells out of traversal order", "[validation]") {
+    const GameProject p = goodProject();
+    const ValidationContext ctx(p, knownMechanics());
+    LevelDefinition l = goodLevel();
+    l.road = {{0, 0}, {2, 1}, {1, 1}, {1, 0}, {2, 0}};
+    CHECK_FALSE(hasCode(LevelValidator().validate(l, ctx), "notAdjacent"));
+    l.road.insert(l.road.begin() + 1, HexCoord(4, 0));
+    CHECK(hasCode(LevelValidator().validate(l, ctx), "notAdjacent"));
+}

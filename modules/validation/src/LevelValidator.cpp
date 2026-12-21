@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <set>
+#include <deque>
 
 #include "td/core/Diagnostic.h"
 
@@ -34,8 +35,23 @@ DiagnosticList LevelValidator::validate(const td::defs::LevelDefinition& level,
             out.add(Diagnostic::error("outsideMap", cellAt, "cell is outside the map"));
         if (!seen.insert(cell).second)
             out.add(Diagnostic::error("duplicateCell", cellAt, "cell is used twice"));
-        if (i > 0 && cell.distanceTo(level.road[i - 1]) != 1)
-            out.add(Diagnostic::error("notAdjacent", cellAt, "cell is not adjacent to the previous one"));
+    }
+
+    if (sizeOk && !level.road.empty() && level.containsCell(level.road.front())) {
+        std::deque<HexCoord> pending{level.road.front()};
+        seen.erase(level.road.front());
+        while (!pending.empty()) {
+            const auto cell = pending.front();
+            pending.pop_front();
+            for (const auto next : cell.neighbors()) {
+                if (level.containsCell(next) && seen.erase(next)) pending.push_back(next);
+            }
+        }
+        for (std::size_t i = 1; i < level.road.size(); ++i) {
+            if (seen.count(level.road[i]) && level.containsCell(level.road[i]))
+                out.add(Diagnostic::error("notAdjacent", at + ".road[" + std::to_string(i) + "]",
+                                          "cell is not adjacent to the connected road from spawn"));
+        }
     }
 
     if (level.startCoins < 0)

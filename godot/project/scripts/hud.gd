@@ -37,9 +37,13 @@ func _ready() -> void:
 	_place_label(message_label, Vector2(20, 64), 20)
 	message_label.modulate = Color(1, 0.8, 0.3)
 
-	shop.position = SHOP_POSITION
+	var shelf := ScrollContainer.new()
+	shelf.position = SHOP_POSITION
+	shelf.size = Vector2(1240, 94)
+	shelf.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(shelf)
 	shop.add_theme_constant_override("separation", 10)
-	add_child(shop)
+	shelf.add_child(shop)
 
 	_build_overlay()
 

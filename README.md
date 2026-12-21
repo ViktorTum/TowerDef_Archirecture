@@ -15,3 +15,5 @@ ctest --test-dir build
 Расширение для Godot: добавить `-DTD_BUILD_GODOT=ON`, цель `td_godot`.
 
 Сборка .exe: `GODOT=<путь к godot> tools/build_exe.sh levels/level.json`.
+
+Редактор уровней: `python3 tools/web_level_editor/launch.py`.
