@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "name": "fortress",
+  "map": {
+    "width": 11,
+    "height": 7,
+    "road": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        5,
+        1
+      ],
+      [
+        6,
+        1
+      ],
+      [
+        7,
+        1
+      ],
+      [
+        8,
+        1
+      ],
+      [
+        7,
+        2
+      ],
+      [
+        7,
+        3
+      ],
+      [
+        6,
+        4
+      ],
+      [
+        6,
+        5
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        0,
+        5
+      ],
+      [
+        -1,
+        5
+      ],
+      [
+        -2,
+        5
+      ]
+    ]
+  },
+  "economy": {
+    "startCoins": 260,
+    "goalHealth": 10
+  },
+  "structures": {
+    "arrow_tower": {
+      "cost": 50,
+      "range": 2.2,
+      "damage": 10,
+      "interval": 0.5,
+      "projectileSpeed": 8
+    },
+    "cannon": {
+      "cost": 100,
+      "range": 2.6,
+      "damage": 40,
+      "interval": 1.5,
+      "projectileSpeed": 4
+    },
+    "sniper": {
+      "cost": 140,
+      "range": 4.5,
+      "damage": 70,
+      "interval": 2.0,
+      "projectileSpeed": 30
+    },
+    "mortar": {
+      "cost": 160,
+      "range": 2.8,
+      "damage": 25,
+      "interval": 1.6,
+      "projectileSpeed": 5,
+      "splashRadius": 1.1,
+      "sprite": "cannon"
+    },
+    "wall": {
+      "kind": "barricade",
+      "cost": 40,
+      "hp": 150
+    },
+    "guard_wall": {
+      "kind": "barricade",
+      "cost": 70,
+      "hp": 120,
+      "unitHp": 70,
+      "unitDamage": 10
+    },
+    "camp": {
+      "kind": "spawner",
+      "cost": 120,
+      "hp": 100,
+      "unitHp": 50,
+      "unitDamage": 9,
+      "unitCount": 1,
+      "spawnInterval": 6
+    }
+  },
+  "enemies": {
+    "grunt": {
+      "health": 60,
+      "speed": 1.4,
+      "reward": 12,
+      "damage": 8
+    },
+    "runner": {
+      "health": 36,
+      "speed": 2.8,
+      "reward": 10,
+      "dodge": {
+        "reaction": 1.6,
+        "distance": 0.4,
+        "cooldown": 1.2
+      },
+      "damage": 4
+    },
+    "brute": {
+      "health": 360,
+      "speed": 0.8,
+      "reward": 45,
+      "dodge": {
+        "reaction": 1.2,
+        "distance": 0.45,
+        "cooldown": 3.0
+      },
+      "damage": 30
+    }
+  },
+  "waves": [
+    {
+      "enemy": "grunt",
+      "count": 10,
+      "interval": 0.8,
+      "delay": 0
+    },
+    {
+      "enemy": "runner",
+      "count": 12,
+      "interval": 0.5,
+      "delay": 18
+    },
+    {
+      "enemy": "brute",
+      "count": 4,
+      "interval": 2.5,
+      "delay": 35
+    },
+    {
+      "enemy": "grunt",
+      "count": 16,
+      "interval": 0.6,
+      "delay": 55
+    },
+    {
+      "enemy": "runner",
+      "count": 16,
+      "interval": 0.4,
+      "delay": 72
+    },
+    {
+      "enemy": "brute",
+      "count": 8,
+      "interval": 1.8,
+      "delay": 90
+    }
+  ],
+  "placed": [
+    {
+      "id": "guard_wall",
+      "q": 6,
+      "r": 1
+    }
+  ]
+}
