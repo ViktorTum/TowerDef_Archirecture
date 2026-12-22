@@ -31,12 +31,17 @@ for (const name of fs.readdirSync(directory).filter((name) => /^level.*\.json$/.
 assert.ok(n > 0, 'Expected at least one level fixture');
 const p = TD.sample();
 const { level, skips } = E.exports(p, p.maps[0]);
-assert.equal(Object.keys(level.structures).length, 1);
-assert.ok(skips.includes('Баррикада') && skips.includes('Постановщик юнитов'));
+assert.deepEqual(
+  Object.values(level.structures).map((d) => d.kind ?? 'tower'),
+  ['tower', 'barricade', 'spawner'],
+);
+assert.equal(level.placed.length, 3);
+assert.ok(skips.some((s) => s.startsWith('площадки')));
 const b = TD.empty('Blank');
 assert.throws(() => E.exports(b, TD.newMap('missing road', 8, 8)));
 console.log(
-  n + ' levels round-tripped; edits, coordinate conversion and unsupported warnings verified',
+  n +
+    ' levels round-tripped; edits, coordinate conversion, all structure kinds and warnings verified',
 );
 
 const grid = TD.newMap('Путь', 8, 6);
@@ -90,3 +95,34 @@ assert.throws(() => E.validate(fixture), /волны/);
 console.log(
   'Cost, optional fields, saved project, sprite, integer limits and enemy references verified',
 );
+
+const png = 'data:image/png;base64,iVBORw0KGgo=';
+const full = E.imports(level);
+full.sprites.grass = png;
+full.towers[0].sprite = png;
+full.towers[0].properties.splash = true;
+full.maps[0].rules = {
+  economy: { startCoins: 500, goalHealth: 3 },
+  enemies: { boss: { health: 900, speed: 0.5, reward: 100, damage: 25, image: png } },
+  waves: [{ enemy: 'boss', count: 2, interval: 3, delay: 1 }],
+};
+const first = E.exports(full, full.maps[0]).level;
+assert.equal(first.economy.startCoins, 500);
+assert.equal(first.enemies.boss.damage, 25);
+assert.equal(first.sprites.grass, png);
+assert.equal(Object.values(first.structures)[0].images.body, png);
+assert.equal(Object.values(first.structures)[0].splashRadius, 1);
+const reloaded = JSON.parse(JSON.stringify(TD.exportProject(full)));
+const back = E.recover(reloaded, TD.parse(reloaded));
+assert.deepEqual(E.exports(back, back.maps[0]).level, first);
+const again = E.imports(first);
+assert.deepEqual(E.exports(again, again.maps[0]).level, first);
+assert.throws(
+  () => E.validateRules({ ...first, waves: [{ enemy: 'nobody', count: 1, interval: 1 }] }),
+  /волны/,
+);
+console.log(
+  'Enemies, waves, economy, images, splash and placed structures survive export and import',
+);
+if (process.env.TD_TEST_EXPORT)
+  fs.writeFileSync(path.join(process.env.TD_TEST_EXPORT, 'sample.json'), JSON.stringify(level));

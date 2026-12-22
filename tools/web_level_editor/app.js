@@ -21,8 +21,8 @@ const tools = {
   erase: 'Ластик',
 };
 const hints = {
-  shooter: 'Только на место башни.',
-  barricade: 'Только на дорогу; разрушаемая.',
+  shooter: 'Только на место башни. В игре покупается на любой клетке вне дороги.',
+  barricade: 'Только на дорогу; враги останавливаются и ломают её.',
   spawner: 'На дороге разрушаемый. Рядом с дорогой выпускает юнитов на соседнюю клетку дороги.',
 };
 let db = { projects: [], last: null },
@@ -204,7 +204,7 @@ function render() {
       '</div></main>';
   } else {
     html +=
-      '<main class="editor"><section class="work" aria-label="Карта"><div class="top-tools"><button data-action="maps">К списку карт</button><button data-action="resize">Изменить размер</button><button data-action="sprites">Спрайты карты</button><button data-action="export-level">Экспорт для игры</button><button data-action="zoom-out" aria-label="Уменьшить масштаб">−</button><button data-action="zoom-in" aria-label="Увеличить масштаб">＋</button><span class="map-title">' +
+      '<main class="editor"><section class="work" aria-label="Карта"><div class="top-tools"><button data-action="maps">К списку карт</button><button data-action="resize">Изменить размер</button><button data-action="rules">Враги и волны</button><button data-action="sprites">Спрайты карты</button><button data-action="export-level">Экспорт для игры</button><button data-action="zoom-out" aria-label="Уменьшить масштаб">−</button><button data-action="zoom-in" aria-label="Увеличить масштаб">＋</button><span class="map-title">' +
       E(m.name) +
       '</span></div><div class="map-holder" id="map-holder"><div id="grid-wrap"></div></div><div class="bottom-tools" id="tools"></div><div class="tile-detail map-info"><span id="tile-detail"></span><span class="route-status" id="route-status" role="status"></span></div></section><aside class="inspector" id="inspector"></aside></main>';
   }
@@ -823,7 +823,14 @@ function readSprite(file) {
         return;
       }
       const im = new Image();
-      im.onload = () => ok(data);
+      im.onload = () => {
+        const k = Math.min(1, 128 / Math.max(im.width, im.height)),
+          c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(im.width * k));
+        c.height = Math.max(1, Math.round(im.height * k));
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        ok(c.toDataURL('image/png'));
+      };
       im.onerror = () => no(Error('Файл не является изображением.'));
       im.src = data;
     };
@@ -930,15 +937,13 @@ function towerDialog(original = null) {
         sprite: memo.sprite || '',
         properties: byType[type],
       };
-      if (type === 'shooter') {
-        const id = String(formData.get('engineId') || '').trim();
-        if (id && !/^[a-z0-9_]{1,80}$/.test(id))
-          throw Error('Игровой ID: только строчные буквы a–z, цифры и подчёркивания.');
-        if (id && p.towers.some((t) => t.id !== v.id && t.type === 'shooter' && t.engineId === id))
-          throw Error('Такой игровой ID уже есть.');
-        v.engineId = id;
-        v.engineSkin = String(formData.get('engineSkin') || '');
-      }
+      const id = String(formData.get('engineId') || '').trim();
+      if (id && !/^[a-z0-9_]{1,80}$/.test(id))
+        throw Error('Игровой ID: только строчные буквы a–z, цифры и подчёркивания.');
+      if (id && p.towers.some((t) => t.id !== v.id && t.engineId === id))
+        throw Error('Такой игровой ID уже есть.');
+      v.engineId = id;
+      v.engineSkin = type === 'shooter' ? String(formData.get('engineSkin') || '') : '';
       for (const k of Object.keys(v.properties))
         if (k.endsWith('Sprite')) v.properties[k] = memo[k] || '';
       if (!original && p.towers.length >= 120) throw Error('В проекте уже 120 башен.');
@@ -964,10 +969,8 @@ function towerDialog(original = null) {
     return byType[type] ?? (byType[type] = TD.tower(type).properties);
   }
   function capture() {
-    if (type === 'shooter') {
-      engineId = form.elements.engineId.value;
-      engineSkin = form.elements.engineSkin.value;
-    }
+    if (form.elements.engineId) engineId = form.elements.engineId.value;
+    if (form.elements.engineSkin) engineSkin = form.elements.engineSkin.value;
     const v = current();
     for (const k of Object.keys(v)) {
       if (k.endsWith('Sprite')) continue;
@@ -983,18 +986,21 @@ function towerDialog(original = null) {
               : el.value;
     }
   }
+  function idField() {
+    return field(
+      'engineId',
+      'Игровой ID',
+      engineId,
+      'maxlength="80" placeholder="Автоматически, если пусто"',
+    );
+  }
   function drawForm() {
     const v = current(),
       pane = form.querySelector('#tower-fields');
     form.querySelector('#tower-hint').textContent = hints[type];
     if (type === 'shooter') {
       pane.innerHTML =
-        field(
-          'engineId',
-          'Игровой ID',
-          engineId,
-          'maxlength="80" placeholder="Автоматически, если пусто"',
-        ) +
+        idField() +
         '<label class="field"><span>Набор спрайтов в игре</span><select name="engineSkin"><option value="">По ID башни</option>' +
         EngineLevel.skins
           .map(
@@ -1032,7 +1038,11 @@ function towerDialog(original = null) {
         spriteField('impactSprite', 'Спрайт попадания', memo);
     } else if (type === 'barricade') {
       pane.innerHTML =
+        idField() +
+        '<div class="pair">' +
+        num('cost', 'Цена', v.cost, 1, '1') +
         num('hp', 'Прочность', v.hp, 1) +
+        '</div>' +
         check('hasUnit', 'Юнит в заграждении', v.hasUnit) +
         '<div class="fields" id="unit-fields">' +
         field('unitName', 'Название юнита', v.unitName, 'maxlength="100"') +
@@ -1045,7 +1055,11 @@ function towerDialog(original = null) {
         area('features', 'Особенности', v.features);
     } else {
       pane.innerHTML =
+        idField() +
+        '<div class="pair">' +
+        num('cost', 'Цена', v.cost, 1, '1') +
         num('hp', 'Прочность на дороге', v.hp, 1) +
+        '</div>' +
         field('unitName', 'Кого выпускает', v.unitName, 'required maxlength="100"') +
         '<div class="pair">' +
         num('unitHp', 'Здоровье юнита', v.unitHp, 1) +
@@ -1081,6 +1095,142 @@ function towerDialog(original = null) {
   };
   bindSprites(form, memo);
   drawForm();
+}
+function enemyBlock(key, id, d) {
+  const dodge = d.dodge || { reaction: 1.4, distance: 0.4, cooldown: 1.5 };
+  return (
+    '<fieldset class="rule" data-enemy="' +
+    key +
+    '">' +
+    field('id', 'ID врага (a–z, 0–9, _)', id, 'required maxlength="80"') +
+    '<div class="pair">' +
+    num('health', 'Здоровье', d.health, 1) +
+    num('speed', 'Скорость, клеток/с', d.speed, 0.1) +
+    '</div><div class="pair">' +
+    num('reward', 'Монеты за убийство', d.reward, 0, '1') +
+    num('damage', 'Урон по преградам', d.damage ?? 5, 0.1) +
+    '</div>' +
+    check('dodges', 'Уклоняется от снарядов', !!d.dodge) +
+    '<div class="trio">' +
+    num('reaction', 'Замечает за', dodge.reaction, 0.1) +
+    num('distance', 'Шаг в сторону (до 0.45)', dodge.distance, 0.05) +
+    num('cooldown', 'Пауза, с', dodge.cooldown, 0.1) +
+    '</div>' +
+    spriteField('image', 'Картинка врага', { image: d.image }) +
+    '<button type="button" class="danger" data-remove>Убрать врага</button></fieldset>'
+  );
+}
+function waveBlock(w) {
+  return (
+    '<div class="rule wave">' +
+    field('enemy', 'ID врага', w.enemy, 'required list="enemy-ids"') +
+    num('count', 'Сколько', w.count, 1, '1') +
+    num('interval', 'Интервал, с', w.interval, 0.05) +
+    num('delay', 'Старт, с', w.delay ?? 0, 0) +
+    '<button type="button" class="danger" data-remove aria-label="Убрать волну">✕</button></div>'
+  );
+}
+function rulesDialog() {
+  const current = EngineLevel.rules(m),
+    images = {};
+  let serial = 0;
+  const blocks = Object.entries(current.enemies)
+    .map(([id, d]) => {
+      const key = 'e' + serial++;
+      images[key] = { image: d.image || '' };
+      return enemyBlock(key, id, d);
+    })
+    .join('');
+  const f = modal(
+    'Враги и волны',
+    '<div class="pair">' +
+      num('startCoins', 'Стартовые монеты', current.economy.startCoins, 0, '1') +
+      num('goalHealth', 'Жизни базы', current.economy.goalHealth, 1, '1') +
+      '</div><h3>Враги</h3><div id="enemy-list" class="fields">' +
+      blocks +
+      '</div><button type="button" id="add-enemy">＋ Враг</button><h3>Волны</h3><div id="wave-list" class="fields">' +
+      current.waves.map(waveBlock).join('') +
+      '</div><button type="button" id="add-wave">＋ Волна</button><datalist id="enemy-ids"></datalist>',
+    'Сохранить',
+    (_, form) => {
+      if (Number(form.dataset.loading)) return false;
+      const value = (root, name) => root.querySelector('[name=' + name + ']').value.trim();
+      const number = (root, name) => {
+        const v = value(root, name);
+        return v === '' ? NaN : Number(v);
+      };
+      const enemies = {};
+      for (const el of form.querySelectorAll('[data-enemy]')) {
+        const id = value(el, 'id');
+        if (TD.own(enemies, id)) throw Error('Враг ' + id + ' указан дважды.');
+        const old = TD.own(current.enemies, id) ? current.enemies[id] : {};
+        const d = {
+          ...old,
+          health: number(el, 'health'),
+          speed: number(el, 'speed'),
+          reward: number(el, 'reward'),
+          damage: number(el, 'damage'),
+        };
+        if (el.querySelector('[name=dodges]').checked)
+          d.dodge = {
+            reaction: number(el, 'reaction'),
+            distance: number(el, 'distance'),
+            cooldown: number(el, 'cooldown'),
+          };
+        else delete d.dodge;
+        const image = images[el.dataset.enemy].image;
+        if (image) d.image = image;
+        else delete d.image;
+        enemies[id] = d;
+      }
+      const waves = [...form.querySelectorAll('.wave')].map((el) => ({
+        enemy: value(el, 'enemy'),
+        count: number(el, 'count'),
+        interval: number(el, 'interval'),
+        delay: number(el, 'delay'),
+      }));
+      m.rules = EngineLevel.validateRules({
+        economy: { startCoins: number(form, 'startCoins'), goalHealth: number(form, 'goalHealth') },
+        enemies,
+        waves,
+      });
+      save();
+      toast('Настройки уровня сохранены');
+    },
+  );
+  const ids = () => {
+    f.querySelector('#enemy-ids').innerHTML = [...f.querySelectorAll('[data-enemy] [name=id]')]
+      .map((x) => '<option value="' + E(x.value) + '">')
+      .join('');
+  };
+  const bind = (el) => bindSprites(el, images[el.dataset.enemy]);
+  f.querySelectorAll('[data-enemy]').forEach(bind);
+  ids();
+  f.addEventListener('input', ids);
+  f.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-remove]');
+    if (b) {
+      b.closest('.rule').remove();
+      ids();
+    }
+  });
+  f.querySelector('#add-enemy').onclick = () => {
+    const key = 'e' + serial++;
+    images[key] = { image: '' };
+    f.querySelector('#enemy-list').insertAdjacentHTML(
+      'beforeend',
+      enemyBlock(key, 'enemy_' + serial, { health: 30, speed: 1.2, reward: 15, damage: 5 }),
+    );
+    bind(f.querySelector('[data-enemy="' + key + '"]'));
+    ids();
+  };
+  f.querySelector('#add-wave').onclick = () => {
+    const last = [...f.querySelectorAll('[data-enemy] [name=id]')].pop();
+    f.querySelector('#wave-list').insertAdjacentHTML(
+      'beforeend',
+      waveBlock({ enemy: last ? last.value : '', count: 5, interval: 1, delay: 10 }),
+    );
+  };
 }
 function downloadJson(value, name) {
   const data = JSON.stringify(value, null, 2),
@@ -1166,6 +1316,9 @@ app.addEventListener('click', (e) => {
       break;
     case 'sprites':
       mapSprites();
+      break;
+    case 'rules':
+      rulesDialog();
       break;
     case 'export':
       exportJson();

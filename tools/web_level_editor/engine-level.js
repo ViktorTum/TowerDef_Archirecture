@@ -16,6 +16,14 @@ const EngineLevel = (() => {
   const integer = (n, min, max = 1000000000) => Number.isInteger(n) && n >= min && n <= max;
   const real = (n, min, strict = false) => Number.isFinite(n) && (strict ? n > min : n >= min);
   const skins = ['arrow_tower', 'cannon', 'sniper', 'default'];
+  const kindOf = (d) => d.kind ?? 'tower';
+  const kinds = { shooter: 'tower', barricade: 'barricade', spawner: 'spawner' };
+  const pictures = {
+    shooter: { projectile: 'projectileSprite', impact: 'impactSprite' },
+    barricade: { unit: 'unitSprite' },
+    spawner: { unit: 'unitSprite' },
+  };
+  const usable = (s) => /^data:image\/(png|jpeg|webp);base64,/.test(TD.sprite(s));
   const pair = (xy) => Array.isArray(xy) && xy.length === 2 && xy.every(Number.isInteger);
   const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
   const err = (s) => {
@@ -29,7 +37,6 @@ const EngineLevel = (() => {
       )
     );
   }
-  // The same axial neighbor order as HexCoord::neighbors() in the game.
   const directions = [
     [1, 0],
     [1, -1],
@@ -130,6 +137,69 @@ const EngineLevel = (() => {
       err('Дорога содержит повтор или клетку за границами карты.');
     if (walkRoad(coords, offsets[0]).size !== coords.size)
       err('Соедини все клетки дороги в один маршрут.');
+    validateRules(x);
+    if (!isObject(x.structures) || !Object.keys(x.structures).length)
+      err('Добавь хотя бы одну башню.');
+    if (Object.keys(x.structures).length > 120) err('Слишком много типов башен.');
+    for (const [k, d] of Object.entries(x.structures)) validateStructure(k, d);
+    if (
+      TD.own(x, 'placed') &&
+      (!Array.isArray(x.placed) ||
+        x.placed.some(
+          (c) =>
+            !isObject(c) ||
+            !TD.own(x.structures, c.id) ||
+            !Number.isInteger(c.q) ||
+            !Number.isInteger(c.r) ||
+            !TD.inMap({ width: w, height: h }, ...toOffset([c.q, c.r])),
+        ))
+    )
+      err('Проверь расставленные на карте башни.');
+    return x;
+  }
+  function validateStructure(k, d) {
+    const bad = () =>
+      err(
+        'Проверь параметры башни ' +
+          k +
+          ': ID, цену, здоровье, урон, интервалы и скорость снаряда.',
+      );
+    if (!safeId(k) || !isObject(d) || !integer(d.cost, 1)) bad();
+    const kind = kindOf(d);
+    if (kind === 'barricade') {
+      if (
+        !real(d.hp, 0, true) ||
+        (TD.own(d, 'unitHp') &&
+          !positiveFields(d, [
+            ['unitHp', 0, 'strict'],
+            ['unitDamage', 0, 'strict'],
+          ]))
+      )
+        bad();
+    } else if (kind === 'spawner') {
+      if (
+        !positiveFields(d, [
+          ['hp', 0, 'strict'],
+          ['unitHp', 0, 'strict'],
+          ['unitDamage', 0, 'strict'],
+          ['unitCount', 1, 'int'],
+          ['spawnInterval', 0.05],
+        ])
+      )
+        bad();
+    } else if (
+      kind !== 'tower' ||
+      !positiveFields(d, [
+        ['range', 0, 'strict'],
+        ['damage', 0, 'strict'],
+        ['interval', 0.05],
+      ]) ||
+      (TD.own(d, 'projectileSpeed') && !real(d.projectileSpeed, 0)) ||
+      (TD.own(d, 'splashRadius') && !real(d.splashRadius, 0, true))
+    )
+      bad();
+  }
+  function validateRules(x) {
     if (
       !positiveFields(x.economy, [
         ['startCoins', 0, 'int'],
@@ -137,26 +207,6 @@ const EngineLevel = (() => {
       ])
     )
       err('В экономике нужны целые монеты (от 0) и жизни базы (от 1).');
-    if (!isObject(x.structures) || !Object.keys(x.structures).length)
-      err('Добавь хотя бы одну стрелковую башню.');
-    if (Object.keys(x.structures).length > 120) err('Слишком много типов башен.');
-    for (const [k, d] of Object.entries(x.structures)) {
-      if (
-        !safeId(k) ||
-        !positiveFields(d, [
-          ['cost', 1, 'int'],
-          ['range', 0, 'strict'],
-          ['damage', 0, 'strict'],
-          ['interval', 0.05],
-        ]) ||
-        (TD.own(d, 'projectileSpeed') && !real(d.projectileSpeed, 0))
-      )
-        err(
-          'Проверь параметры башни ' +
-            k +
-            ': ID, цену, дальность, урон, интервал и скорость снаряда.',
-        );
-    }
     if (!isObject(x.enemies) || !Object.keys(x.enemies).length)
       err('Уровню нужен хотя бы один тип врага.');
     for (const [k, d] of Object.entries(x.enemies)) {
@@ -166,7 +216,8 @@ const EngineLevel = (() => {
           ['health', 0, 'strict'],
           ['speed', 0, 'strict'],
           ['reward', 0, 'int'],
-        ])
+        ]) ||
+        (TD.own(d, 'damage') && !real(d.damage, 0, true))
       )
         err('Проверь параметры врага ' + k + '.');
       if (
@@ -197,6 +248,49 @@ const EngineLevel = (() => {
       err('Проверь волны: интервал от 0,05 с и существующий тип врага.');
     return x;
   }
+  function rules(m) {
+    const x = m.rules ?? m.engineLevel ?? defaults();
+    return copy({ economy: x.economy, enemies: x.enemies, waves: x.waves });
+  }
+  function towerFrom(id, d) {
+    const type = Object.keys(kinds).find((k) => kinds[k] === kindOf(d)),
+      base = TD.tower(type),
+      images = d.images ?? {};
+    const q = { ...base.properties, cost: d.cost };
+    if (type === 'shooter')
+      Object.assign(q, {
+        damage: d.damage,
+        range: d.range,
+        interval: d.interval,
+        projectileSpeed: d.projectileSpeed ?? 0,
+        splash: TD.own(d, 'splashRadius'),
+        radius: d.splashRadius ?? q.radius,
+      });
+    else if (type === 'barricade')
+      Object.assign(q, {
+        hp: d.hp,
+        hasUnit: TD.own(d, 'unitHp'),
+        unitHp: d.unitHp ?? q.unitHp,
+        unitDamage: d.unitDamage ?? q.unitDamage,
+      });
+    else
+      Object.assign(q, {
+        hp: d.hp,
+        unitHp: d.unitHp,
+        unitDamage: d.unitDamage,
+        unitCount: d.unitCount,
+        spawnInterval: d.spawnInterval,
+      });
+    for (const [from, to] of Object.entries(pictures[type])) q[to] = TD.sprite(images[from]);
+    return {
+      ...base,
+      name: id,
+      engineId: id,
+      engineSkin: typeof d.sprite === 'string' && skins.includes(d.sprite) ? d.sprite : '',
+      sprite: TD.sprite(images.body),
+      properties: q,
+    };
+  }
   function imports(x) {
     validate(x);
     const p = TD.empty(x.name);
@@ -209,20 +303,18 @@ const EngineLevel = (() => {
       if (i === spots.length - 1) c.marker = 'base';
       TD.setCell(m, col, row, c);
     }
-    p.towers = Object.entries(x.structures).map(([id, d]) => ({
-      ...TD.tower('shooter'),
-      name: id,
-      engineId: id,
-      engineSkin: typeof d.sprite === 'string' && skins.includes(d.sprite) ? d.sprite : '',
-      properties: {
-        ...TD.tower('shooter').properties,
-        damage: d.damage,
-        projectileSpeed: d.projectileSpeed ?? 0,
-        cost: d.cost,
-        range: d.range,
-        interval: d.interval,
-      },
-    }));
+    p.towers = Object.entries(x.structures).map(([id, d]) => towerFrom(id, d));
+    for (const item of x.placed ?? []) {
+      const [col, row] = toOffset([item.q, item.r]),
+        t = p.towers.find((t) => t.engineId === item.id),
+        cell = { ...TD.readCell(m, col, row), towerId: t.id };
+      if (t.type === 'shooter') cell.terrain = 'pad';
+      TD.setCell(m, col, row, cell);
+    }
+    for (const k of ['grass', 'road']) {
+      const v = TD.sprite(x.sprites?.[k]);
+      if (v) p.sprites[k] = v;
+    }
     p.maps = [m];
     p.lastMapId = m.id;
     return p;
@@ -233,16 +325,14 @@ const EngineLevel = (() => {
     const route = routeStatus(m),
       skips = new Set();
     if (route.state !== 'ok') err(route.message);
-    for (const c of Object.values(m.cells)) {
-      if (c.terrain === 'pad' || c.terrain === 'blocked') skips.add('площадки и препятствия');
-      if (c.towerId) skips.add('расстановка башен на карте');
-    }
-    if (Object.values(p.sprites).some(Boolean)) skips.add('пользовательские спрайты карты');
+    for (const c of Object.values(m.cells))
+      if (c.terrain === 'blocked' || (c.terrain === 'pad' && !c.towerId))
+        skips.add('площадки и препятствия (в игре строить можно на любой клетке вне дороги)');
+    if (p.sprites.pad || p.sprites.blocked) skips.add('картинки площадок и препятствий');
     const coords = route.cells,
       a = TD.key(...route.first),
       b = TD.key(...route.last),
       set = new Set(coords.map((c) => TD.key(...c)));
-    // Retain original road order for a no-edit import/export; new paint is deterministic.
     const sorted = (original?.map.road ?? [])
       .map(toOffset)
       .concat(coords)
@@ -259,41 +349,99 @@ const EngineLevel = (() => {
       height: m.height,
       road: [route.first, ...sorted, route.last].map(toAxial),
     };
+    Object.assign(level, rules(m));
+    const picture = (into, key, value) => {
+      if (!value) return;
+      if (usable(value)) into[key] = value;
+      else skips.add('картинки GIF (загрузи их заново)');
+    };
     const entries = [],
-      used = new Set();
+      used = new Set(),
+      ids = new Map();
     for (const t of p.towers) {
-      if (t.type !== 'shooter') {
-        skips.add(TD.types[t.type]);
-        continue;
-      }
-      const q = t.properties;
-      if (q.splash || q.effect || q.features) skips.add('сплэш, эффекты и заметки о башнях');
-      if (t.sprite || q.projectileSprite || q.impactSprite)
-        skips.add('загруженные спрайты башен и снарядов');
-      const id = t.engineId || 'tower_' + t.id.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-      if (!safeId(id) || used.has(id))
-        err('У стрелковых башен должны быть разные игровые ID: ' + id);
+      const q = t.properties,
+        kind = kinds[t.type];
+      if (q.effect || q.features) skips.add('тексты «эффект» и «особенности»');
+      const id = t.engineId || kind + '_' + t.id.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+      if (!safeId(id) || used.has(id)) err('У башен должны быть разные игровые ID: ' + id);
       used.add(id);
-      const d = {
-        ...(TD.own(level.structures, id) ? level.structures[id] : {}),
-        cost: q.cost,
-        range: q.range,
-        damage: q.damage,
-        interval: q.interval,
-        projectileSpeed: q.projectileSpeed,
-      };
-      if (t.engineSkin) d.sprite = t.engineSkin;
-      else if (typeof d.sprite === 'string' && skins.includes(d.sprite)) delete d.sprite;
-      if (
-        original &&
-        TD.own(original.structures, id) &&
-        !TD.own(original.structures[id], 'projectileSpeed') &&
-        q.projectileSpeed === 0
-      )
-        delete d.projectileSpeed;
+      ids.set(t.id, id);
+      const old =
+        TD.own(level.structures, id) && kindOf(level.structures[id]) === kind
+          ? level.structures[id]
+          : {};
+      const d = { ...old, cost: q.cost };
+      delete d.images;
+      if (t.type === 'shooter') {
+        Object.assign(d, {
+          range: q.range,
+          damage: q.damage,
+          interval: q.interval,
+          projectileSpeed: q.projectileSpeed,
+        });
+        if (q.splash) d.splashRadius = q.radius;
+        else delete d.splashRadius;
+        if (t.engineSkin) d.sprite = t.engineSkin;
+        else if (typeof d.sprite === 'string' && skins.includes(d.sprite)) delete d.sprite;
+        if (
+          original &&
+          TD.own(original.structures, id) &&
+          !TD.own(original.structures[id], 'projectileSpeed') &&
+          q.projectileSpeed === 0
+        )
+          delete d.projectileSpeed;
+      } else {
+        Object.assign(d, { kind, hp: q.hp });
+        if (t.type === 'spawner')
+          Object.assign(d, {
+            unitHp: q.unitHp,
+            unitDamage: q.unitDamage,
+            unitCount: q.unitCount,
+            spawnInterval: q.spawnInterval,
+          });
+        else if (q.hasUnit) Object.assign(d, { unitHp: q.unitHp, unitDamage: q.unitDamage });
+        else {
+          delete d.unitHp;
+          delete d.unitDamage;
+        }
+      }
+      const images = {};
+      picture(images, 'body', t.sprite);
+      for (const [to, from] of Object.entries(pictures[t.type])) picture(images, to, q[from]);
+      if (Object.keys(images).length) d.images = images;
       entries.push([id, d]);
     }
     level.structures = Object.fromEntries(entries);
+    const inner = route.path.slice(1, -1),
+      onInner = (x, y) => inner.some((c) => c[0] === x && c[1] === y);
+    const placed = [];
+    for (const [k, c] of Object.entries(m.cells)) {
+      if (!c.towerId) continue;
+      const [x, y] = k.split(',').map(Number),
+        t = p.towers.find((t) => t.id === c.towerId);
+      const beside = c.terrain !== 'road' && TD.neighbors(m, x, y).some((n) => onInner(...n));
+      if (
+        (t.type === 'barricade' && !onInner(x, y)) ||
+        (t.type === 'spawner' && !onInner(x, y) && !beside)
+      )
+        err(
+          'Клетка ' +
+            x +
+            ':' +
+            y +
+            '. ' +
+            t.name +
+            ' должна стоять на пути врагов (не на входе и не на базе).',
+        );
+      const [q, r] = toAxial([x, y]);
+      placed.push({ id: ids.get(t.id), q, r });
+    }
+    if (placed.length) level.placed = placed;
+    else delete level.placed;
+    const terrain = {};
+    for (const k of ['grass', 'road']) picture(terrain, k, p.sprites[k]);
+    if (Object.keys(terrain).length) level.sprites = terrain;
+    else delete level.sprites;
     return { level: validate(level), skips: [...skips] };
   }
   function recover(raw, p) {
@@ -302,10 +450,23 @@ const EngineLevel = (() => {
       if (safeId(from.engineId)) t.engineId = from.engineId;
       if (skins.includes(from.engineSkin)) t.engineSkin = from.engineSkin;
     }
-    for (const [i, m] of p.maps.entries())
+    for (const [i, m] of p.maps.entries()) {
       if (raw.maps[i].engineLevel) m.engineLevel = copy(validate(raw.maps[i].engineLevel));
+      if (raw.maps[i].rules) m.rules = copy(validateRules(raw.maps[i].rules));
+    }
     return p;
   }
-  return { imports, exports, validate, recover, skins, toAxial, toOffset, routeStatus };
+  return {
+    imports,
+    exports,
+    validate,
+    validateRules,
+    rules,
+    recover,
+    skins,
+    toAxial,
+    toOffset,
+    routeStatus,
+  };
 })();
 if (typeof module !== 'undefined') module.exports = EngineLevel;

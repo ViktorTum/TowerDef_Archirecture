@@ -51,6 +51,7 @@ const TD = (() => {
             }
           : type === 'barricade'
             ? {
+                cost: 30,
                 hp: 150,
                 features: '',
                 hasUnit: false,
@@ -60,6 +61,7 @@ const TD = (() => {
                 unitSprite: '',
               }
             : {
+                cost: 80,
                 hp: 125,
                 unitName: 'Страж',
                 unitHp: 35,
